@@ -109,6 +109,16 @@ lemma graphRamsey_mono {W V : Type*} [Fintype W] [Fintype V] {H : SimpleGraph W}
   · exact Or.inl (hHG.trans h)
   · exact Or.inr (hHG.trans h)
 
+lemma card_le_graphRamsey {V : Type*} [Fintype V] (G : SimpleGraph V) :
+    Fintype.card V ≤ graphRamsey G G := by
+  unfold graphRamsey
+  refine le_csInf (ramsey_nonempty G) (fun n hn => ?_)
+  rcases hn ⊥ with h | h
+  · obtain ⟨f⟩ := h
+    simpa using Fintype.card_le_of_injective _ f.injective
+  · obtain ⟨f⟩ := h
+    simpa using Fintype.card_le_of_injective _ f.injective
+
 lemma clique_upper (k : ℕ) : diagonalRamsey k ≤ 2 ^ (k+k) := by
   classical
   apply le_trans _ (Nat.choose_le_two_pow (k+k) k)
@@ -127,9 +137,11 @@ lemma cluster_bound {V : Type} [Fintype V] (G : SimpleGraph V) (j : ℕ)
   obtain ⟨e⟩ : Nonempty (Fin r ↪ Fin j × Fin (Fintype.card V-1)) :=
     Function.Embedding.nonempty_of_card_le (by simpa [r] using hbad)
   let C := (completeGraph (Fin j)).comap (fun x : Fin r => (e x).1)
-  rcases Nat.sInf_mem (ramsey_nonempty G) C with ⟨f⟩ | ⟨f⟩
-  · exact hn ⟨Coloring.mk (fun x => (e (f x)).1) (fun h => f.toHom.map_rel h)⟩
-  · have hs {x y : V} (h : G.Adj x y) : (e (f x)).1 = (e (f y)).1 := by
+  rcases Nat.sInf_mem (ramsey_nonempty G) C with red | blue
+  · obtain ⟨f⟩ := red
+    exact hn ⟨Coloring.mk (fun x => (e (f x)).1) (fun h => f.toHom.map_rel h)⟩
+  · obtain ⟨f⟩ := blue
+    have hs {x y : V} (h : G.Adj x y) : (e (f x)).1 = (e (f y)).1 := by
       have ha := ((compl_adj C _ _).mp (f.toHom.map_rel h)).2
       by_contra hne
       exact ha hne
@@ -192,11 +204,11 @@ theorem main : H1 → H2 → type_of% @Erdos87.erdos_87.parts.ii := by
   apply lt_of_lt_of_le _ hm
   by_cases full : completeGraph (Fin (j+1)) ⊑ D.toSimpleGraph
   · have hlow : R ≤ (diagonalGraphRamsey D.toSimpleGraph:ℝ) := by
-      exact_mod_cast (graphRamsey_mono full)
-    have hsz : Fintype.card (Fin (j+1)) ≤ diagonalRamsey (j+1) := by
-      obtain ⟨f⟩ | ⟨f⟩ := Nat.sInf_mem (ramsey_nonempty (completeGraph (Fin (j+1))))
-        (⊥ : SimpleGraph (Fin (diagonalRamsey (j+1))))
-      all_goals simpa using (Fintype.card_le_of_embedding f.toEmbedding)
+      change (diagonalRamsey (j+1):ℝ) ≤ (diagonalGraphRamsey D.toSimpleGraph:ℝ)
+      have natBound : diagonalRamsey (j+1) ≤ diagonalGraphRamsey D.toSimpleGraph := graphRamsey_mono full
+      exact_mod_cast natBound
+    have hsz : Fintype.card (Fin (j+1)) ≤ diagonalRamsey (j+1) :=
+      card_le_graphRamsey (completeGraph (Fin (j+1)))
     simp only [Fintype.card_fin] at hsz
     have hrpos : 0 < R := by dsimp [R]; exact_mod_cast (show 0 < diagonalRamsey (j+1) by omega)
     linarith
@@ -211,7 +223,9 @@ theorem main : H1 → H2 → type_of% @Erdos87.erdos_87.parts.ii := by
       exact hq.trans_lt (dense_bound first _ H j hin hw he)
   · have hx : diagonalRamsey (j+1) ≤ 4 * (j*(Fintype.card D-1)) := le_of_not_gt hsmall
     have hcc := cluster_bound D.toSimpleGraph j D.connected_toSimpleGraph hd
-    have hr : R ≤ 4*((j*(Fintype.card D-1):ℕ):ℝ) := by exact_mod_cast hx
+    have hr : R ≤ 4*((j*(Fintype.card D-1):ℕ):ℝ) := by
+      change (diagonalRamsey (j+1):ℝ) ≤ _
+      exact_mod_cast hx
     have hl : ((j*(Fintype.card D-1):ℕ):ℝ) < diagonalGraphRamsey D.toSimpleGraph := by exact_mod_cast hcc
     linarith
 end OMA.R_Erdos87_erdos_87_parts_ii_R2
