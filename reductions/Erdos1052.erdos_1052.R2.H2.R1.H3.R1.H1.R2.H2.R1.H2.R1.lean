@@ -1,26 +1,10 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H1_R2_H2_R1
 import Mathlib
 
-/-! The common prime of the denominator and the binary seed must satisfy both the order condition and every shifted-prime collision witness. The collision lemma is from the parent. The order proof follows the merged dyadic prime supply reduction. A Lucas certificate verifies the larger prime divisor of the sixth Fermat number. -/
+/-! The common prime of the denominator and the binary seed must satisfy both the order condition and every shifted-prime collision witness. The collision lemma is from the parent. The order proof follows the merged dyadic prime supply reduction. Lucas certificates verify the seven larger primes once each. The modular computations use the standard reduction tactic, as in the merged reduction on the 17 branch. -/
 namespace OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H1_R2_H2_R1_H2_R1
 open Finset ArithmeticFunction
 open scoped ArithmeticFunction.Omega
-
-private theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 16 ^ f → (@Nat.rec (fun _ => ℕ → ℕ) (fun _ => 1 % v) (fun _ ih₂ e₂ => ih₂ (e₂ / 16) ^ 16 * b ^ (e₂ % 16) % v) f e) = b ^ e % v
-  | 0, b, e, h => by
-    have he : e = 0 := by
-      rw [pow_zero] at h
-      omega
-    rw [he, pow_zero]
-    rfl
-  | f + 1, b, e, h => by
-    have hlt : e / 16 < 16 ^ f := by
-      rw [pow_succ] at h
-      omega
-    show (@Nat.rec (fun _ => ℕ → ℕ) (fun _ => 1 % v) (fun _ ih₂ e₂ => ih₂ (e₂ / 16) ^ 16 * b ^ (e₂ % 16) % v) f (e / 16)) ^ 16 * b ^ (e % 16) % v = b ^ e % v
-    rw [powMod_eq v f b (e / 16) hlt]
-    conv_rhs => rw [← Nat.div_add_mod e 16, pow_add, pow_mul']
-    rw [Nat.mul_mod, ← Nat.pow_mod, ← Nat.mul_mod]
 
 private lemma prime_divisor_in_list {p : ℕ} (hp : p.Prime) (fs : List (ℕ × ℕ))
     (hd : p ∣ (fs.map fun f => f.1 ^ f.2).prod) : ∃ f ∈ fs, p ∣ f.1 := by
@@ -45,31 +29,253 @@ private lemma certify_prime (p : ℕ) (a : ZMod p) (fs : List (ℕ × ℕ))
   rw [(Nat.prime_dvd_prime_iff_eq hq hf).mp hqf]
   exact hpower
 
-private theorem lucas_checked (p g f : ℕ) (fs : List (ℕ × ℕ))
-    (hp : 1 < p) (lt : p < 16^f) (fac : (fs.map fun x => x.1 ^ x.2).prod = p-1)
-    (pp : ∀ w ∈ fs, w.1.Prime)
-    (checked : let value := fun e : ℕ => (@Nat.rec (fun _ => ℕ → ℕ) (fun _ => 1 % p) (fun _ ih₂ e₂ => ih₂ (e₂ / 16) ^ 16 * g ^ (e₂ % 16) % p) f e)
-               value (p-1) = 1 ∧ ∀ w ∈ fs, value ((p-1)/w.1) ≠ 1) : p.Prime := by
-  let value := fun e : ℕ => (@Nat.rec (fun _ => ℕ → ℕ) (fun _ => 1 % p) (fun _ ih₂ e₂ => ih₂ (e₂ / 16) ^ 16 * g ^ (e₂ % 16) % p) f e)
-  change value (p-1) = 1 ∧ ∀ w ∈ fs, value ((p-1)/w.1) ≠ 1 at checked
-  have power (e : ℕ) (he : e < 16^f) : ((g : ZMod p)^e = 1) ↔ value e = 1 := by
-    rw [show value e = g ^ e % p from powMod_eq p f g e he]
-    simpa only [Nat.cast_pow,Nat.cast_one,Nat.mod_eq_of_lt hp] using
-      ZMod.natCast_eq_natCast_iff' (g^e) 1 p
-  apply certify_prime p (g : ZMod p) fs fac
-  · intro w hw
-    exact ⟨pp w hw,fun bad => checked.2 w hw ((power _
-      ((Nat.div_le_self _ _).trans_lt ((Nat.sub_le p 1).trans_lt lt))).mp bad)⟩
-  · exact (power _ ((Nat.sub_le p 1).trans_lt lt)).mpr checked.1
-
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_65537 : Nat.Prime 65537 := by
+  apply certify_prime 65537 3 [(2,16)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 65537) ^ 32768 ≠ 1
+      reduce_mod_char <;> decide
+  · change (3 : ZMod 65537) ^ 65536 = 1
+    reduce_mod_char
 
 set_option maxRecDepth 8192 in
-private theorem fermat_six_factor : Nat.Prime 67280421310721 := by
-  refine lucas_checked 67280421310721 3 12 [(2,8),(5,1),(47,1),(373,1),(2998279,1)]
-    (by decide) (by decide +kernel) (by decide +kernel) ?_ (by decide +kernel)
-  intro w hw
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl <;> norm_num
+set_option maxHeartbeats 1500000 in
+private theorem prime_137089 : Nat.Prime 137089 := by
+  apply certify_prime 137089 11 [(2,7), (3,2), (7,1), (17,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (11 : ZMod 137089) ^ 68544 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (11 : ZMod 137089) ^ 45696 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (11 : ZMod 137089) ^ 19584 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (11 : ZMod 137089) ^ 8064 ≠ 1
+      reduce_mod_char <;> decide
+  · change (11 : ZMod 137089) ^ 137088 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_274177 : Nat.Prime 274177 := by
+  apply certify_prime 274177 5 [(2,8), (3,2), (7,1), (17,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 274177) ^ 137088 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 274177) ^ 91392 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 274177) ^ 39168 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 274177) ^ 16128 ≠ 1
+      reduce_mod_char <;> decide
+  · change (5 : ZMod 274177) ^ 274176 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_2393 : Nat.Prime 2393 := by
+  apply certify_prime 2393 3 [(2,3), (13,1), (23,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 2393) ^ 1196 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 2393) ^ 184 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 2393) ^ 104 ≠ 1
+      reduce_mod_char <;> decide
+  · change (3 : ZMod 2393) ^ 2392 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_335021 : Nat.Prime 335021 := by
+  apply certify_prime 335021 2 [(2,2), (5,1), (7,1), (2393,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (2 : ZMod 335021) ^ 167510 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (2 : ZMod 335021) ^ 67004 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (2 : ZMod 335021) ^ 47860 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨prime_2393, ?_⟩
+      change (2 : ZMod 335021) ^ 140 ≠ 1
+      reduce_mod_char <;> decide
+  · change (2 : ZMod 335021) ^ 335020 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_17449 : Nat.Prime 17449 := by
+  apply certify_prime 17449 14 [(2,3), (3,1), (727,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (14 : ZMod 17449) ^ 8724 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (14 : ZMod 17449) ^ 5816 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (14 : ZMod 17449) ^ 24 ≠ 1
+      reduce_mod_char <;> decide
+  · change (14 : ZMod 17449) ^ 17448 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_3350209 : Nat.Prime 3350209 := by
+  apply certify_prime 3350209 13 [(2,6), (3,1), (17449,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (13 : ZMod 3350209) ^ 1675104 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (13 : ZMod 3350209) ^ 1116736 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨prime_17449, ?_⟩
+      change (13 : ZMod 3350209) ^ 192 ≠ 1
+      reduce_mod_char <;> decide
+  · change (13 : ZMod 3350209) ^ 3350208 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_6700417 : Nat.Prime 6700417 := by
+  apply certify_prime 6700417 5 [(2,7), (3,1), (17449,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 6700417) ^ 3350208 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 6700417) ^ 2233472 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨prime_17449, ?_⟩
+      change (5 : ZMod 6700417) ^ 384 ≠ 1
+      reduce_mod_char <;> decide
+  · change (5 : ZMod 6700417) ^ 6700416 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_16657 : Nat.Prime 16657 := by
+  apply certify_prime 16657 5 [(2,4), (3,1), (347,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 16657) ^ 8328 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 16657) ^ 5552 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (5 : ZMod 16657) ^ 48 ≠ 1
+      reduce_mod_char <;> decide
+  · change (5 : ZMod 16657) ^ 16656 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_166571 : Nat.Prime 166571 := by
+  apply certify_prime 166571 2 [(2,1), (5,1), (16657,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (2 : ZMod 166571) ^ 83285 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (2 : ZMod 166571) ^ 33314 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨prime_16657, ?_⟩
+      change (2 : ZMod 166571) ^ 10 ≠ 1
+      reduce_mod_char <;> decide
+  · change (2 : ZMod 166571) ^ 166570 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_2998279 : Nat.Prime 2998279 := by
+  apply certify_prime 2998279 3 [(2,1), (3,2), (166571,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 2998279) ^ 1499139 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 2998279) ^ 999426 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨prime_166571, ?_⟩
+      change (3 : ZMod 2998279) ^ 18 ≠ 1
+      reduce_mod_char <;> decide
+  · change (3 : ZMod 2998279) ^ 2998278 = 1
+    reduce_mod_char
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1500000 in
+private theorem prime_67280421310721 : Nat.Prime 67280421310721 := by
+  apply certify_prime 67280421310721 3 [(2,8), (5,1), (47,1), (373,1), (2998279,1)] (by decide)
+  · intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl | rfl
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 67280421310721) ^ 33640210655360 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 67280421310721) ^ 13456084262144 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 67280421310721) ^ 1431498325760 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨(by norm_num), ?_⟩
+      change (3 : ZMod 67280421310721) ^ 180376464640 ≠ 1
+      reduce_mod_char <;> decide
+    · refine ⟨prime_2998279, ?_⟩
+      change (3 : ZMod 67280421310721) ^ 22439680 ≠ 1
+      reduce_mod_char <;> decide
+  · change (3 : ZMod 67280421310721) ^ 67280421310720 = 1
+    reduce_mod_char
+
+private theorem listed_prime {x : ℕ} (hx : x ∈ ([65537, 137089, 274177, 335021, 3350209, 6700417, 67280421310721] : List ℕ)) : x.Prime := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact prime_65537
+  · exact prime_137089
+  · exact prime_274177
+  · exact prime_335021
+  · exact prime_3350209
+  · exact prime_6700417
+  · exact prime_67280421310721
 
 private theorem orderOf_two_mod_odd_prime_dvd {p a : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     (hd : p ∣ 2 ^ a + 1) (ha1 : 1 ≤ a) :
@@ -228,7 +434,7 @@ private theorem table_excludes {a h d r : ℕ} {T : Finset ℕ}
       let rows := entry.2
       m ≠ 0 ∧ rows ≠ [] ∧
       (∀ x ∈ (rows.flatMap fun w => w.1 :: w.2),
-        (if x = 67280421310721 then 2 else x).Prime) ∧
+        (if x < 50000 then x.Prime else x ∈ ([65537, 137089, 274177, 335021, 3350209, 6700417, 67280421310721] : List ℕ))) ∧
       (∀ row ∈ rows, row.1 ≠ 2 ∧
         (∀ p ∈ row.2.toFinset, p ≠ 2 ∧
           (p ∣ 2^m+1 ∨ ∃ z ∈ row.2.toFinset, p < z ∧ p ∣ 1+z)) ∧
@@ -241,9 +447,10 @@ private theorem table_excludes {a h d r : ℕ} {T : Finset ℕ}
   subst m
   obtain ⟨positive,nonempty,small,valid,cover⟩ := checked (j,rows) he
   have primes (x : ℕ) (hx : x ∈ rows.flatMap fun w => w.1 :: w.2) : x.Prime := by
-    by_cases hbig : x = 67280421310721
-    · subst x; exact fermat_six_factor
-    · simpa only [if_neg hbig] using small x hx
+    by_cases hsmall : x < 50000
+    · simpa only [if_pos hsmall] using small x hx
+    · apply listed_prime
+      simpa only [if_neg hsmall] using small x hx
   exact List.not_mem_nil (certificate ht bal oneprime order ha j rows [] mult positive primes valid cover nonempty)
 
 set_option maxRecDepth 32768 in
