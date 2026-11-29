@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1
+import Mathlib.Data.List.Sort
 
 /-! The exponent m of two is four modulo eight. Hence 17 is a simple
 divisor of the seed and cannot divide any simple component p+1. The fixed
@@ -1540,7 +1541,7 @@ def endpointHint (pi n : ℕ) : ℕ :=
   min (depthHint1 (v%131071)) (depthHint2 (v%131101))
 
 def ready (fu : ℕ) (F l : List ℕ) : List ℕ :=
-  (l.filter (fun v => !(dead fu F v))).mergeSort (fun a b => Nat.ble a b)
+  (l.filter (fun v => !(dead fu F v))).insertionSort (· ≤ ·)
 
 def startCandidate (cap : ℕ) : List ℕ → ℕ
   | [] => cap
@@ -1561,9 +1562,9 @@ def endpointCost (scl fu : ℕ) (F : List ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ
 
 def endpointOK (n fu : ℕ) (F : List ℕ) (OQ : List (ℕ × ℕ)) (S Pi : ℕ) : Bool :=
   let scl := 1024*n
-  let hint := endpointHint Pi n
-  let used := endpointCost scl fu F OQ S (hint-1) n
-  and (Nat.ble 5 n) (and (Nat.blt 0 hint)
+  let searchDepth := endpointHint Pi n
+  let used := endpointCost scl fu F OQ S (searchDepth-1) n
+  and (Nat.ble 5 n) (and (Nat.blt 0 searchDepth)
     (Nat.blt (((2^256+1)*2188)*S*scl) ((2*2^256*2187)*Pi*(scl-used))))
 
 /-- The search with fuel. A step is a contradiction of one of the two kinds; or a split on the first live candidate
@@ -3236,7 +3237,7 @@ theorem win_ready {P : Finset ℕ} {m : ℕ} (C : Ctx P m) {X l : List ℕ}
   have hmem : ∀ v, v ∈ ready fu F l ↔ v ∈ l ∧ dead fu F v = false := by
     intro v
     unfold ready
-    rw [(List.mergeSort_perm _ _).mem_iff, List.mem_filter]
+    rw [List.mem_insertionSort, List.mem_filter]
     simp
   refine ⟨w.base, ?_, w.xb, ?_, ?_⟩
   · intro q hq hb
