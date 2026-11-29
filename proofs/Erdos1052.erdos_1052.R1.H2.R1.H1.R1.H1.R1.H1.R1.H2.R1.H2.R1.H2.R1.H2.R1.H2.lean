@@ -878,7 +878,8 @@ private def trialFactor (v : ℕ) : ℕ :=
 def validFactor (v d : ℕ) : Bool := Nat.blt 1 d && (Nat.blt d v && Nat.beq (v%d) 0)
 
 def comp (_fu v : ℕ) : Bool :=
-  validFactor v (trialFactor v) || validFactor v (Nat.gcd v 307444891294245705)
+  validFactor v 3 || validFactor v 5 || validFactor v 7 ||
+    validFactor v (trialFactor v) || validFactor v (Nat.gcd v 307444891294245705)
 
 /-- Membership in a list of numbers. -/
 def memB (v : ℕ) : List ℕ → Bool
