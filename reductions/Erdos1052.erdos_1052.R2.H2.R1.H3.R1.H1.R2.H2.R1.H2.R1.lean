@@ -217,330 +217,349 @@ theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H1_R2_H2_
   exact ⟨hmin,hcop,hsq,hold,non,cnt,ineq,dyad,bal,f,
     fun m => (small m) ▸ rd,fun m => (mid m) ▸ rd,fun m => (high m) ▸ rd⟩
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+private theorem table_excludes {a h d r : ℕ} {T : Finset ℕ}
+    (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
+    (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
+    (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
+    (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
+    (table : List (ℕ × List (ℕ × List ℕ)))
+    (checked : ∀ entry ∈ table,
+      let m := entry.1
+      let rows := entry.2
+      m ≠ 0 ∧ rows ≠ [] ∧
+      (∀ x ∈ (rows.flatMap fun w => w.1 :: w.2),
+        (if x = 67280421310721 then 2 else x).Prime) ∧
+      (∀ row ∈ rows, row.1 ≠ 2 ∧
+        (∀ p ∈ row.2.toFinset, p ≠ 2 ∧
+          (p ∣ 2^m+1 ∨ ∃ z ∈ row.2.toFinset, p < z ∧ p ∣ 1+z)) ∧
+        row.1^2 ∣ (2^m+1)*(∏ z ∈ row.2.toFinset,(1+z))) ∧
+      (∀ x ∈ (rows.flatMap fun w => w.1 :: w.2), 2^(m.factorization 2+1) ∣ x-1 →
+        (∀ w ∈ rows, x ∈ w.1 :: w.2) → x ∈ ([] : List ℕ)))
+    (m : ℕ) (hm : m ∈ table.map Prod.fst) (mult : m ∣ a ∧ Odd (a/m)) : False := by
+  obtain ⟨⟨j,rows⟩,he,hkey⟩ := List.mem_map.mp hm
+  change j = m at hkey
+  subst m
+  obtain ⟨positive,nonempty,small,valid,cover⟩ := checked (j,rows) he
+  have primes (x : ℕ) (hx : x ∈ rows.flatMap fun w => w.1 :: w.2) : x.Prime := by
+    by_cases hbig : x = 67280421310721
+    · subst x; exact fermat_six_factor
+    · simpa only [if_neg hbig] using small x hx
+  exact List.not_mem_nil (certificate ht bal oneprime order ha j rows [] mult positive primes valid cover nonempty)
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_0 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([25, 32, 34, 44, 48, 51, 56, 62, 63, 64] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 25 [(3, [11]), (13, [1013, 4051]), (3, [251])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 32 [(3, [641, 335021, 3350209, 6700417]), (3, [5, 335021, 3350209, 6700417]), (3, [107, 641])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 34 [(3, [953]), (3, [23, 137])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 44 [(3, [59, 353]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 48 [(7, [97, 193]), (3, [65537])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 51 [(3, []), (11, [307, 1429, 2857])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 56 [(3, [257, 5153]), (3, [5, 859, 5153]), (3, [11, 43, 257])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 62 [(3, [5, 8681]), (7, [181, 349, 1447, 2791, 5581, 8681]), (5, [349, 2791, 5581])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 63 [(3, []), (5, [19, 5419])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 64 [(5, [13709, 137089, 274177]), (3, [67280421310721])] [] mult (by decide) (by
-    intro x hx
-    change x ∈ ([5, 13709, 137089, 274177, 3, 67280421310721] : List ℕ) at hx
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · exact fermat_six_factor) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (25, [(3, [11]), (13, [1013, 4051]), (3, [251])]),
+    (32, [(3, [641, 335021, 3350209, 6700417]), (3, [5, 335021, 3350209, 6700417]), (3, [107, 641])]),
+    (34, [(3, [953]), (3, [23, 137])]),
+    (44, [(3, [59, 353]), (3, [17])]),
+    (48, [(7, [97, 193]), (3, [65537])]),
+    (51, [(3, []), (11, [307, 1429, 2857])]),
+    (56, [(3, [257, 5153]), (3, [5, 859, 5153]), (3, [11, 43, 257])]),
+    (62, [(3, [5, 8681]), (7, [181, 349, 1447, 2791, 5581, 8681]), (5, [349, 2791, 5581])]),
+    (63, [(3, []), (5, [19, 5419])]),
+    (64, [(5, [13709, 137089, 274177]), (3, [67280421310721])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_1 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([76, 111, 112, 117, 118, 143, 146, 155, 164, 171] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 76 [(3, [29, 1217]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 111 [(3, []), (7, [3331])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 112 [(5, [449, 2689]), (5, [269, 2689]), (5, [449])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 117 [(3, []), (19, [683, 2731])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 118 [(3, [197, 1181]), (3, [5, 1181]), (3, [11, 23, 3541])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 143 [(3, [683]), (683, [2731]), (3, [2003])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 146 [(7, [293]), (5, [9929])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 155 [(3, [11]), (5, [349, 2791, 5581, 11161])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 164 [(3, [13121]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 171 [(3, []), (19, [])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (76, [(3, [29, 1217]), (3, [17])]),
+    (111, [(3, []), (7, [3331])]),
+    (112, [(5, [449, 2689]), (5, [269, 2689]), (5, [449])]),
+    (117, [(3, []), (19, [683, 2731])]),
+    (118, [(3, [197, 1181]), (3, [5, 1181]), (3, [11, 23, 3541])]),
+    (143, [(3, [683]), (683, [2731]), (3, [2003])]),
+    (146, [(7, [293]), (5, [9929])]),
+    (155, [(3, [11]), (5, [349, 2791, 5581, 11161])]),
+    (164, [(3, [13121]), (3, [17])]),
+    (171, [(3, []), (19, [])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_2 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([177, 185, 190, 194, 196, 200, 201, 207, 209, 221] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 177 [(3, []), (5, [13099])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 185 [(3, [11]), (7, [13, 1481, 1777]), (3, [1481])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 190 [(5, []), (229, [457])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 194 [(5, [389]), (3, [647, 3881])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 196 [(3, [59, 353, 3529, 7057]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 200 [(3, [1601]), (3, [11, 43, 257])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 201 [(3, []), (5, [9649])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 207 [(3, []), (5, [19, 139])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 209 [(3, [419]), (5, [19, 419, 683]), (3, [683])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 221 [(3, [443]), (19, [37, 443, 683, 2731]), (3, [683, 2731])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (177, [(3, []), (5, [13099])]),
+    (185, [(3, [11]), (7, [13, 1481, 1777]), (3, [1481])]),
+    (190, [(5, []), (229, [457])]),
+    (194, [(5, [389]), (3, [647, 3881])]),
+    (196, [(3, [59, 353, 3529, 7057]), (3, [17])]),
+    (200, [(3, [1601]), (3, [11, 43, 257])]),
+    (201, [(3, []), (5, [9649])]),
+    (207, [(3, []), (5, [19, 139])]),
+    (209, [(3, [419]), (5, [19, 419, 683]), (3, [683])]),
+    (221, [(3, [443]), (19, [37, 443, 683, 2731]), (3, [683, 2731])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_3 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([231, 232, 236, 242, 243, 244, 246, 248, 253, 261] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 231 [(3, []), (17, [67, 271, 5419])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 232 [(3, [257, 929]), (5, [929, 5569]), (3, [557, 5569])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 236 [(3, [1889]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 242 [(5, [199, 397]), (3, [113, 3389]), (5, [3389])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 243 [(3, []), (5, [19, 1459])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 244 [(3, [17, 977]), (3, [41, 163, 977]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 246 [(7, [13, 2953]), (3, [10169])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 248 [(3, [11, 43, 257]), (5, [19, 8929])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 253 [(3, [683]), (5, [4049]), (3, [4049])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 261 [(3, []), (5, [19, 59])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (231, [(3, []), (17, [67, 271, 5419])]),
+    (232, [(3, [257, 929]), (5, [929, 5569]), (3, [557, 5569])]),
+    (236, [(3, [1889]), (3, [17])]),
+    (242, [(5, [199, 397]), (3, [113, 3389]), (5, [3389])]),
+    (243, [(3, []), (5, [19, 1459])]),
+    (244, [(3, [17, 977]), (3, [41, 163, 977]), (3, [17])]),
+    (246, [(7, [13, 2953]), (3, [10169])]),
+    (248, [(3, [11, 43, 257]), (5, [19, 8929])]),
+    (253, [(3, [683]), (5, [4049]), (3, [4049])]),
+    (261, [(3, []), (5, [19, 59])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_4 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([267, 272, 273, 282, 284, 295, 299, 309, 319, 326] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 267 [(3, []), (5, [179, 3739])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 272 [(3, [65537]), (3, [227, 907, 5441])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 273 [(3, []), (5, [19, 683, 2731, 5419])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 282 [(5, [1129]), (3, [3761])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 284 [(3, [17, 2273]), (5, [19, 379, 2273]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 295 [(3, [11]), (11, [109, 2833]), (3, [5, 109, 2833])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 299 [(3, [2393]), (19, [683, 2393, 2731]), (3, [683, 2731])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 309 [(3, []), (619, [1237, 2473])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 319 [(3, [59]), (5, [19, 59, 683]), (3, [683])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 326 [(5, [109, 653]), (3, [11, 109, 653]), (3, [5, 653]), (3, [17, 67, 9781])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (267, [(3, []), (5, [179, 3739])]),
+    (272, [(3, [65537]), (3, [227, 907, 5441])]),
+    (273, [(3, []), (5, [19, 683, 2731, 5419])]),
+    (282, [(5, [1129]), (3, [3761])]),
+    (284, [(3, [17, 2273]), (5, [19, 379, 2273]), (3, [17])]),
+    (295, [(3, [11]), (11, [109, 2833]), (3, [5, 109, 2833])]),
+    (299, [(3, [2393]), (19, [683, 2393, 2731]), (3, [683, 2731])]),
+    (309, [(3, []), (619, [1237, 2473])]),
+    (319, [(3, [59]), (5, [19, 59, 683]), (3, [683])]),
+    (326, [(5, [109, 653]), (3, [11, 109, 653]), (3, [5, 653]), (3, [17, 67, 9781])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_5 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([329, 332, 340, 342, 344, 345, 363, 365, 377, 381] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 329 [(3, [659]), (11, [43, 659]), (3, [11, 43])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 332 [(3, [17]), (3, [5, 11, 43, 139, 11953])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 340 [(17, []), (3, [227, 1361])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 342 [(5, [109]), (229, [457]), (5, [19, 37])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 344 [(3, [11, 43, 257]), (5, [59, 4129])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 345 [(3, []), (7, [83, 139, 331])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 363 [(3, []), (5, [109, 2179])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 365 [(3, [11]), (11, [439, 877, 1753]), (3, [5, 439, 877, 1753])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 377 [(3, [59]), (5, [19, 59, 683, 2731]), (3, [683, 2731])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 381 [(3, []), (5, [3049])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (329, [(3, [659]), (11, [43, 659]), (3, [11, 43])]),
+    (332, [(3, [17]), (3, [5, 11, 43, 139, 11953])]),
+    (340, [(17, []), (3, [227, 1361])]),
+    (342, [(5, [109]), (229, [457]), (5, [19, 37])]),
+    (344, [(3, [11, 43, 257]), (5, [59, 4129])]),
+    (345, [(3, []), (7, [83, 139, 331])]),
+    (363, [(3, []), (5, [109, 2179])]),
+    (365, [(3, [11]), (11, [439, 877, 1753]), (3, [5, 439, 877, 1753])]),
+    (377, [(3, [59]), (5, [19, 59, 683, 2731]), (3, [683, 2731])]),
+    (381, [(3, []), (5, [3049])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_6 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([386, 393, 395, 399, 402, 403, 410, 413, 418, 424] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 386 [(5, [3089]), (3, [773, 3089]), (3, [773])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 393 [(3, []), (5, [1049])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 395 [(3, [11]), (11, [461, 5531]), (3, [5531])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 399 [(3, []), (11, [43, 571])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 402 [(5, [269]), (7, [13, 1609, 3217]), (5, [1609, 3217])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 403 [(3, [6449]), (5, [6449]), (3, [683, 2731])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 410 [(5, []), (41, [])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 413 [(3, [11, 43]), (11, [43, 109, 2833]), (3, [827])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 418 [(5, [229]), (229, [457]), (5, [199, 397])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 424 [(3, [257, 1697]), (3, [71, 283, 1697]), (3, [11, 43, 257])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (386, [(5, [3089]), (3, [773, 3089]), (3, [773])]),
+    (393, [(3, []), (5, [1049])]),
+    (395, [(3, [11]), (11, [461, 5531]), (3, [5531])]),
+    (399, [(3, []), (11, [43, 571])]),
+    (402, [(5, [269]), (7, [13, 1609, 3217]), (5, [1609, 3217])]),
+    (403, [(3, [6449]), (5, [6449]), (3, [683, 2731])]),
+    (410, [(5, []), (41, [])]),
+    (413, [(3, [11, 43]), (11, [43, 109, 2833]), (3, [827])]),
+    (418, [(5, [229]), (229, [457]), (5, [199, 397])]),
+    (424, [(3, [257, 1697]), (3, [71, 283, 1697]), (3, [11, 43, 257])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_7 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([426, 430, 445, 447, 452, 470, 473, 483, 486, 496] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 426 [(5, [569]), (7, [13, 853])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 430 [(5, []), (3, [41, 173])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 445 [(3, [11]), (11, [1187, 7121]), (3, [179])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 447 [(3, []), (5, [199, 1193])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 452 [(3, [137, 9041]), (3, [17, 9041]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 470 [(5, []), (3, [3761])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 473 [(3, [683]), (5, [19, 79, 683, 947]), (3, [947])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 483 [(3, []), (5, [139, 5419])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 486 [(5, [109]), (13, [4861]), (5, [19, 37])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 496 [(3, [65537]), (3, [5, 23, 229, 5953])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (426, [(5, [569]), (7, [13, 853])]),
+    (430, [(5, []), (3, [41, 173])]),
+    (445, [(3, [11]), (11, [1187, 7121]), (3, [179])]),
+    (447, [(3, []), (5, [199, 1193])]),
+    (452, [(3, [137, 9041]), (3, [17, 9041]), (3, [17])]),
+    (470, [(5, []), (3, [3761])]),
+    (473, [(3, [683]), (5, [19, 79, 683, 947]), (3, [947])]),
+    (483, [(3, []), (5, [139, 5419])]),
+    (486, [(5, [109]), (13, [4861]), (5, [19, 37])]),
+    (496, [(3, [65537]), (3, [5, 23, 229, 5953])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_8 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([500, 505, 511, 520, 522, 527, 530, 536, 537, 538] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 500 [(17, [67, 401]), (3, [401, 4001]), (3, [29, 4001])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 505 [(3, [11]), (5, [449, 8081]), (3, [8081])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 511 [(3, [11, 43]), (11, [43, 439, 877, 1753]), (3, [5, 439, 877, 1753]), (3, [11, 439, 877, 1753])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 520 [(3, [347, 2081]), (3, [11, 43, 257])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 522 [(5, [109]), (7, [13, 349]), (5, [19, 37])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 527 [(3, [4217]), (19, [37, 4217]), (3, [113, 3163])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 530 [(5, []), (3, [1061])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 536 [(3, [257, 4289]), (3, [11, 4289]), (3, [11, 43, 257])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 537 [(3, []), (7, [97, 3491, 13963])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 538 [(5, [3229]), (3, [5381, 8609]), (5, [359, 2153])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (500, [(17, [67, 401]), (3, [401, 4001]), (3, [29, 4001])]),
+    (505, [(3, [11]), (5, [449, 8081]), (3, [8081])]),
+    (511, [(3, [11, 43]), (11, [43, 439, 877, 1753]), (3, [5, 439, 877, 1753]), (3, [11, 439, 877, 1753])]),
+    (520, [(3, [347, 2081]), (3, [11, 43, 257])]),
+    (522, [(5, [109]), (7, [13, 349]), (5, [19, 37])]),
+    (527, [(3, [4217]), (19, [37, 4217]), (3, [113, 3163])]),
+    (530, [(5, []), (3, [1061])]),
+    (536, [(3, [257, 4289]), (3, [11, 4289]), (3, [11, 43, 257])]),
+    (537, [(3, []), (7, [97, 3491, 13963])]),
+    (538, [(5, [3229]), (3, [5381, 8609]), (5, [359, 2153])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_9 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([543, 545, 556, 580, 586, 606, 609, 614, 628, 638] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 543 [(3, []), (5, [19, 151, 1811, 3259])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 545 [(3, [11]), (7, [13, 1091]), (3, [1091])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 556 [(3, [71, 6673]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 580 [(59, [6961]), (17, [9281])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 586 [(3, [5861, 12893]), (7, [307, 12893]), (3, [977, 5861])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 606 [(3, [809]), (5, [19, 607, 1213])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 609 [(3, []), (5, [59, 5419])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 614 [(5, [1229]), (3, [41, 1229]), (5, [7369])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 628 [(5, [29, 3769, 7537]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 638 [(5, [199, 397]), (3, [1277])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (543, [(3, []), (5, [19, 151, 1811, 3259])]),
+    (545, [(3, [11]), (7, [13, 1091]), (3, [1091])]),
+    (556, [(3, [71, 6673]), (3, [17])]),
+    (580, [(59, [6961]), (17, [9281])]),
+    (586, [(3, [5861, 12893]), (7, [307, 12893]), (3, [977, 5861])]),
+    (606, [(3, [809]), (5, [19, 607, 1213])]),
+    (609, [(3, []), (5, [59, 5419])]),
+    (614, [(5, [1229]), (3, [41, 1229]), (5, [7369])]),
+    (628, [(5, [29, 3769, 7537]), (3, [17])]),
+    (638, [(5, [199, 397]), (3, [1277])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_10 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([639, 645, 649, 652, 654, 655, 657, 670, 671, 688] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 639 [(3, []), (5, [19, 1279, 2557, 5113])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 645 [(3, []), (11, [1033])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 649 [(3, [683]), (5, [19, 109, 683, 2833]), (3, [11, 109, 2833])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 652 [(5, [29, 2609]), (3, [47, 10433])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 654 [(2617, [5233]), (3, [5669])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 655 [(3, [11]), (5, [1049]), (3, [1049])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 657 [(3, []), (5, [19, 439, 877, 1753])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 670 [(5, []), (3, [269])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 671 [(3, [683]), (19, [683, 4027]), (3, [53, 4027])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 688 [(3, [65537]), (3, [2753])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (639, [(3, []), (5, [19, 1279, 2557, 5113])]),
+    (645, [(3, []), (11, [1033])]),
+    (649, [(3, [683]), (5, [19, 109, 683, 2833]), (3, [11, 109, 2833])]),
+    (652, [(5, [29, 2609]), (3, [47, 10433])]),
+    (654, [(2617, [5233]), (3, [5669])]),
+    (655, [(3, [11]), (5, [1049]), (3, [1049])]),
+    (657, [(3, []), (5, [19, 439, 877, 1753])]),
+    (670, [(5, []), (3, [269])]),
+    (671, [(3, [683]), (19, [683, 4027]), (3, [53, 4027])]),
+    (688, [(3, [65537]), (3, [2753])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_11 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([700, 710, 724, 741, 745, 749, 760, 766, 767, 774] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 700 [(17, [67, 401]), (3, [467, 2801])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 710 [(5, []), (3, [41, 569])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 724 [(3, [2897]), (3, [17])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 741 [(3, []), (7, [13, 571, 1483])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 745 [(3, [11]), (5, [199, 1193]), (3, [1193])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 749 [(3, [11, 43]), (5, [1499]), (3, [1499])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 760 [(3, [3041]), (3, [11, 43, 257])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 766 [(11, [4597]), (5, [13789])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 767 [(3, [683, 2731]), (5, [179, 10739]), (3, [10739])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 774 [(5, [109]), (3, [29, 173]), (5, [19, 37])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (700, [(17, [67, 401]), (3, [467, 2801])]),
+    (710, [(5, []), (3, [41, 569])]),
+    (724, [(3, [2897]), (3, [17])]),
+    (741, [(3, []), (7, [13, 571, 1483])]),
+    (745, [(3, [11]), (5, [199, 1193]), (3, [1193])]),
+    (749, [(3, [11, 43]), (5, [1499]), (3, [1499])]),
+    (760, [(3, [3041]), (3, [11, 43, 257])]),
+    (766, [(11, [4597]), (5, [13789])]),
+    (767, [(3, [683, 2731]), (5, [179, 10739]), (3, [10739])]),
+    (774, [(5, [109]), (3, [29, 173]), (5, [19, 37])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_12 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([785, 789, 790, 795, 803, 807, 818, 834, 849, 866] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 785 [(3, [11]), (11, [131, 1571]), (3, [1571])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 789 [(3, []), (5, [79, 1579])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 790 [(5, []), (3, [53, 317])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 795 [(3, []), (7, [83, 331, 1511, 6043])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 803 [(3, [683]), (5, [19, 439, 683, 877, 1753]), (3, [11243])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 807 [(3, []), (5, [11299])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 818 [(3, [1637]), (5, [4909])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 834 [(3, [557]), (5, [1669])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 849 [(3, []), (5, [1699])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 866 [(17, [1733]), (3, [5, 1733]), (3, [23, 113, 5197])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (785, [(3, [11]), (11, [131, 1571]), (3, [1571])]),
+    (789, [(3, []), (5, [79, 1579])]),
+    (790, [(5, []), (3, [53, 317])]),
+    (795, [(3, []), (7, [83, 331, 1511, 6043])]),
+    (803, [(3, [683]), (5, [19, 439, 683, 877, 1753]), (3, [11243])]),
+    (807, [(3, []), (5, [11299])]),
+    (818, [(3, [1637]), (5, [4909])]),
+    (834, [(3, [557]), (5, [1669])]),
+    (849, [(3, []), (5, [1699])]),
+    (866, [(17, [1733]), (3, [5, 1733]), (3, [23, 113, 5197])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_13 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([873, 879, 890, 893, 902, 903, 904, 909, 917, 942] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 873 [(3, []), (19, [1747])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 879 [(3, []), (7, [587])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 890 [(5, []), (3, [107, 1069])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 893 [(3, [71, 283]), (5, [149, 1787]), (3, [1787])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 902 [(5, [199, 397]), (3, [10169])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 903 [(3, []), (43, [])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 904 [(3, [3617]), (3, [11, 43, 257])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 909 [(3, []), (19, [379, 2273, 9091])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 917 [(3, [11, 43]), (5, [1049]), (3, [1049])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 942 [(5, [3769]), (13, [3769]), (11, [43, 257, 5653])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (873, [(3, []), (19, [1747])]),
+    (879, [(3, []), (7, [587])]),
+    (890, [(5, []), (3, [107, 1069])]),
+    (893, [(3, [71, 283]), (5, [149, 1787]), (3, [1787])]),
+    (902, [(5, [199, 397]), (3, [10169])]),
+    (903, [(3, []), (43, [])]),
+    (904, [(3, [3617]), (3, [11, 43, 257])]),
+    (909, [(3, []), (19, [379, 2273, 9091])]),
+    (917, [(3, [11, 43]), (5, [1049]), (3, [1049])]),
+    (942, [(5, [3769]), (13, [3769]), (11, [43, 257, 5653])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
 private theorem sieve_group_14 {a h d r : ℕ} {T : Finset ℕ}
     (ht : ∀ z ∈ T, z.Prime ∧ z ≠ 2)
     (bal : (2^a+1)*(∏ z ∈ T, (1+z)) = 2^h*d*(∏ z ∈ T,z))
     (oneprime : ∀ p : ℕ, p.Prime → p ∣ d → p = r)
     (order : 2^(a.factorization 2+1) ∣ r-1) (ha : a ≠ 0)
     (m : ℕ) (hm : m ∈ ([946, 949, 954, 965, 974, 979, 993, 1006, 1010, 1017] : List ℕ)) (mult : m ∣ a ∧ Odd (a/m)) : False := by
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 946 [(5, [29, 173]), (3, [173, 9461]), (5, [199, 397])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 949 [(3, [683, 2731]), (5, [19, 439, 683, 877, 1753, 2731]), (3, [11, 439, 877, 1753])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 954 [(5, [109]), (7, [727, 10177]), (5, [19, 37])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 965 [(3, [11]), (23, [137, 547, 1931, 6563]), (3, [1931])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 974 [(5, [1949]), (3, [7793])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 979 [(3, [179]), (5, [19, 179, 683]), (3, [683])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 993 [(3, []), (7, [13, 883, 1987, 5297])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 1006 [(3, [10061]), (5, [3019, 6037])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 1010 [(5, []), (3, [809])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
-  · exact List.not_mem_nil (certificate ht bal oneprime order ha 1017 [(3, []), (19, [227])] [] mult (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide))
+  let table : List (ℕ × List (ℕ × List ℕ)) := [
+    (946, [(5, [29, 173]), (3, [173, 9461]), (5, [199, 397])]),
+    (949, [(3, [683, 2731]), (5, [19, 439, 683, 877, 1753, 2731]), (3, [11, 439, 877, 1753])]),
+    (954, [(5, [109]), (7, [727, 10177]), (5, [19, 37])]),
+    (965, [(3, [11]), (23, [137, 547, 1931, 6563]), (3, [1931])]),
+    (974, [(5, [1949]), (3, [7793])]),
+    (979, [(3, [179]), (5, [19, 179, 683]), (3, [683])]),
+    (993, [(3, []), (7, [13, 883, 1987, 5297])]),
+    (1006, [(3, [10061]), (5, [3019, 6037])]),
+    (1010, [(5, []), (3, [809])]),
+    (1017, [(3, []), (19, [227])])]
+  exact table_excludes ht bal oneprime order ha table (by dsimp only [table]; decide +kernel) m hm mult
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 8000000 in
