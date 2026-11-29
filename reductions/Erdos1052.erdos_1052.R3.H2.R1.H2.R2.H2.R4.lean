@@ -413,7 +413,7 @@ private theorem square_budget (R : Finset ℕ) (pr : ∀ p ∈ R, p.Prime ∧ p�
     (∏ p ∈ R, (1+1/(p:ℚ)^2)) ≤ 5/4 := by
   classical
   let small : Finset ℕ := {3,5,7,11,13,17,19,23,29}
-  let f (i : ℕ) : ℚ := if 29<i ∨ i∈small then 1+1/(i:ℚ)^2 else 1
+  let f (i : ℕ) : ℚ := if 29 < i ∨ i∈small then 1+1/(i:ℚ)^2 else 1
   have step (x : ℚ) (hx : 0 < x) :
       x/(x+1)*(1+1/(x+1)^2) ≤ (x+1)/(x+2) := by
     have hx1 : 0<x+1 := by linarith
@@ -443,7 +443,7 @@ private theorem square_budget (R : Finset ℕ) (pr : ∀ p ∈ R, p.Prime ∧ p�
   have recog : ∀ x ∈ range 30, x.Prime → x ≠ 2 → x ∈ small := by
     dsimp only [small]
     decide +kernel
-  have valid (p : ℕ) (hp : p∈R) : 29<p ∨ p∈small := by
+  have valid (p : ℕ) (hp : p∈R) : 29 < p ∨ p∈small := by
     rcases lt_or_ge 29 p with h|h
     · exact Or.inl h
     · exact Or.inr (recog p (mem_range.mpr (by omega)) (pr p hp).1 (pr p hp).2)
@@ -532,7 +532,7 @@ private theorem smooth_mass (P : Finset ℕ) (pr : ∀ p ∈ P, p.Prime)
         rw [sum_product,sum_mul]; simp_rw [mul_sum]
       _ ≤ (1-wt p)⁻¹*(∏ q ∈ P,(1-wt q)⁻¹) := mul_le_mul geo rem
         (sum_nonneg fun q _ => wt_nonneg q) (inv_nonneg.mpr pos.le)
-      _ = _ := (prod_insert hnot).symm
+      _ = _ := by rw [prod_insert hnot]
 
 private theorem euler_pos (S : Finset ℕ) (pr : ∀ p ∈ S, p.Prime) :
     0 < ∏ p ∈ S, (1-wt p)⁻¹ :=
@@ -635,10 +635,10 @@ private theorem endpoint_mass (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) :
     ext z
     exact ⟨fun h => (mem_filter.mp h).2, fun h => mem_filter.mpr ⟨(mem_filter.mp h).1,h⟩⟩
   have E := kernel_balance (N:=R) hn h2 simple
-  change (2^m+1)*(∏ z ∈ O.filter (fun z => z∈R),1+z^n.factorization z)*(∏ q ∈ P,q+1) =
+  change (2^m+1)*(∏ z ∈ O.filter (fun z => z∈R), (1+z^n.factorization z))*(∏ q ∈ P, (q+1)) =
     2^(m+1)*(∏ z ∈ O.filter (fun z => z∈R),z^n.factorization z)*∏ q ∈ P,q at E
   rw [hfilter] at E
-  change (2^m+1)*J*(∏ q ∈ P,q+1) = 2^(m+1)*K*∏ q ∈ P,q at E
+  change (2^m+1)*J*(∏ q ∈ P, (q+1)) = 2^(m+1)*K*∏ q ∈ P,q at E
   have core : ∀ c : ℕ, c.Prime → c∣K → c∈R := by
     intro c pr hd
     obtain ⟨z,hz,hdz⟩ := (pr.prime.dvd_finsetProd_iff _).mp hd
@@ -697,7 +697,7 @@ private theorem endpoint_mass (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) :
         have zp2 : (0:ℝ)<(z:ℝ)^2 := pow_pos (by linarith) _
         linarith only [one_div_le_one_div_of_le zp2 (pow_le_pow_right₀ z1 (two z hz))]
       _ ≤ _ := cap
-    have mp : 0<m := Nat.prime_two.factorization_pos_of_dvd hn.2.ne' h2
+    have mp : 0 < m := Nat.prime_two.factorization_pos_of_dvd hn.2.ne' h2
     have pow2 : (2:ℝ) ≤ 2^m := by
       simpa using (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (show 1≤m by omega))
     have coeff : 1+1/(2:ℝ)^m ≤ 3/2 := by
