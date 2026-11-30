@@ -641,7 +641,7 @@ private theorem one_more {S B : Finset ℕ} {m : ℕ} (hb : B ⊆ S) (size : S.c
   have nonneg : (0:ℚ) ≤ ∏ p ∈ B, (1+5/(p:ℚ)) :=
     Finset.prod_nonneg fun p _ => add_nonneg zero_le_one
       (div_nonneg (by norm_num) (Nat.cast_nonneg p))
-  exact (not_lt_of_ge ((mul_le_mul_of_nonneg_right (add_le_add_left inv 1) nonneg).trans num)) thick
+  exact (not_lt_of_ge ((mul_le_mul_of_nonneg_right (add_le_add (le_refl (1:ℚ)) inv) nonneg).trans num)) thick
 
 private theorem small_square_free {n : ℕ} {S : Finset ℕ}
     (mem : ∀ p, p ∈ S ↔ p.Prime ∧ p≠2 ∧ p^2 ∣ n) (big : ∀ p ∈ S,128 ≤ p)
