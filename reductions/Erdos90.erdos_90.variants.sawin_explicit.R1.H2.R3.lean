@@ -120,149 +120,121 @@ lemma exponent_bound (S : Finset ℕ) (hc : S.card = 80)
     _ = (1-1/2)*(1:ℝ)*2^40 := by norm_num
     _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpi (by norm_num)) (by positivity)
 
-private def tList : List ℕ :=
-  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
-   59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113]
-private def s0 : List ℕ := [137, 149, 157, 173, 181, 193, 197, 229, 233, 241]
-private def s1 : List ℕ := [257, 269, 277, 281, 293, 313, 317, 337, 349, 353]
-private def s2 : List ℕ := [373, 389, 397, 401, 409, 421, 433, 449, 457, 461]
-private def s3 : List ℕ := [509, 521, 541, 557, 569, 577, 593, 601, 613, 617]
-private def s4 : List ℕ := [641, 653, 661, 673, 677, 701, 709, 733, 757, 761]
-private def s5 : List ℕ := [769, 773, 797, 809, 821, 829, 853, 857, 877, 881]
-private def s6 : List ℕ := [929, 937, 941, 953, 977, 997, 1009, 1013, 1021, 1033]
-private def s7 : List ℕ := [1049, 1061, 1069, 1093, 1097, 1109, 1117, 1129, 1153, 1181]
-private def sList : List ℕ := s0 ++ (s1 ++ (s2 ++ (s3 ++ (s4 ++ (s5 ++ (s6 ++ (s7)))))))
-private def T : Finset ℕ := tList.toFinset
-private def S : Finset ℕ := sList.toFinset
-
-
 set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem tNodup : tList.Nodup := by dsimp only [tList]; decide
+set_option maxHeartbeats 2000000 in
+lemma finite_prime_witnesses : ∃ (T S : Finset ℕ),
+    (∀ q ∈ T, q.Prime ∧ q % 2 = 1) ∧
+    (T.filter (fun q => q % 4 = 3)).card % 2 = 1 ∧
+    (∀ p ∈ S, p.Prime ∧ p % 4 = 1 ∧ p ∉ T) ∧
+    4 * (T.card + 2 * S.card + 1) ≤ (T.card - 1)^2 ∧
+    4 * (∏ q ∈ T, q) ≤ ((2 : ℕ)^78)^2 ∧
+    S.card = 80 ∧ (∏ p ∈ S, p) ≤ 2^730 := by
+  let tList : List ℕ :=
+    [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+     59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113]
+  let s0 : List ℕ := [137, 149, 157, 173, 181, 193, 197, 229, 233, 241]
+  let s1 : List ℕ := [257, 269, 277, 281, 293, 313, 317, 337, 349, 353]
+  let s2 : List ℕ := [373, 389, 397, 401, 409, 421, 433, 449, 457, 461]
+  let s3 : List ℕ := [509, 521, 541, 557, 569, 577, 593, 601, 613, 617]
+  let s4 : List ℕ := [641, 653, 661, 673, 677, 701, 709, 733, 757, 761]
+  let s5 : List ℕ := [769, 773, 797, 809, 821, 829, 853, 857, 877, 881]
+  let s6 : List ℕ := [929, 937, 941, 953, 977, 997, 1009, 1013, 1021, 1033]
+  let s7 : List ℕ := [1049, 1061, 1069, 1093, 1097, 1109, 1117, 1129, 1153, 1181]
+  let sList : List ℕ := s0 ++ (s1 ++ (s2 ++ (s3 ++ (s4 ++ (s5 ++ (s6 ++ (s7)))))))
+  let T : Finset ℕ := tList.toFinset
+  let S : Finset ℕ := sList.toFinset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem sNodup : sList.Nodup := by dsimp only [sList, s0, s1, s2, s3, s4, s5, s6, s7]; decide
+  have tNodup : tList.Nodup := by dsimp only [tList]; decide
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem tListFactsList (q : ℕ) (h : q ∈ tList) : q.Prime ∧ q % 2 = 1 ∧ q ≤ 113 := by
-  simp only [tList, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have sNodup : sList.Nodup := by dsimp only [sList, s0, s1, s2, s3, s4, s5, s6, s7]; decide
 
-private theorem tFacts (q : ℕ) (h : q ∈ T) : q.Prime ∧ q % 2 = 1 ∧ q ≤ 113 :=
-  tListFactsList q (List.mem_toFinset.mp h)
+  have tListFactsList (q : ℕ) (h : q ∈ tList) : q.Prime ∧ q % 2 = 1 ∧ q ≤ 113 := by
+    simp only [tList, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s0FactsList (p : ℕ) (h : p ∈ s0) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s0, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have tFacts (q : ℕ) (h : q ∈ T) : q.Prime ∧ q % 2 = 1 ∧ q ≤ 113 :=
+    tListFactsList q (List.mem_toFinset.mp h)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s1FactsList (p : ℕ) (h : p ∈ s1) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s1, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have s0FactsList (p : ℕ) (h : p ∈ s0) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s0, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s2FactsList (p : ℕ) (h : p ∈ s2) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s2, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have s1FactsList (p : ℕ) (h : p ∈ s1) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s1, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s3FactsList (p : ℕ) (h : p ∈ s3) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s3, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have s2FactsList (p : ℕ) (h : p ∈ s2) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s2, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s4FactsList (p : ℕ) (h : p ∈ s4) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s4, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have s3FactsList (p : ℕ) (h : p ∈ s3) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s3, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s5FactsList (p : ℕ) (h : p ∈ s5) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s5, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have s4FactsList (p : ℕ) (h : p ∈ s4) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s4, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s6FactsList (p : ℕ) (h : p ∈ s6) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s6, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have s5FactsList (p : ℕ) (h : p ∈ s5) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s5, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem s7FactsList (p : ℕ) (h : p ∈ s7) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  simp only [s7, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have s6FactsList (p : ℕ) (h : p ∈ s6) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s6, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-private theorem sFacts (p : ℕ) (h : p ∈ S) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
-  have hList : p ∈ sList := List.mem_toFinset.mp h
-  simp only [sList, List.mem_append] at hList
-  rcases hList with h | h | h | h | h | h | h | h
-  · exact s0FactsList p h
-  · exact s1FactsList p h
-  · exact s2FactsList p h
-  · exact s3FactsList p h
-  · exact s4FactsList p h
-  · exact s5FactsList p h
-  · exact s6FactsList p h
-  · exact s7FactsList p h
+  have s7FactsList (p : ℕ) (h : p ∈ s7) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    simp only [s7, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem ht : ∀ q ∈ T, q.Prime ∧ q % 2 = 1 := fun q h => ⟨(tFacts q h).1, (tFacts q h).2.1⟩
+  have sFacts (p : ℕ) (h : p ∈ S) : p.Prime ∧ p % 4 = 1 ∧ 113 < p := by
+    have hList : p ∈ sList := List.mem_toFinset.mp h
+    simp only [sList, List.mem_append] at hList
+    rcases hList with h | h | h | h | h | h | h | h
+    · exact s0FactsList p h
+    · exact s1FactsList p h
+    · exact s2FactsList p h
+    · exact s3FactsList p h
+    · exact s4FactsList p h
+    · exact s5FactsList p h
+    · exact s6FactsList p h
+    · exact s7FactsList p h
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem hp : ∀ p ∈ S, p.Prime ∧ p % 4 = 1 ∧ p ∉ T := by
-  intro p hs
-  obtain ⟨hpr, hmod, hlo⟩ := sFacts p hs
-  exact ⟨hpr, hmod, fun hT => (Nat.not_lt_of_ge (tFacts p hT).2.2) hlo⟩
+  have ht : ∀ q ∈ T, q.Prime ∧ q % 2 = 1 := fun q h => ⟨(tFacts q h).1, (tFacts q h).2.1⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem hodd : (T.filter (fun q => q % 4 = 3)).card % 2 = 1 := by
-  dsimp only [T, tList]
-  decide
+  have hp : ∀ p ∈ S, p.Prime ∧ p % 4 = 1 ∧ p ∉ T := by
+    intro p hs
+    obtain ⟨hpr, hmod, hlo⟩ := sFacts p hs
+    exact ⟨hpr, hmod, fun hT => (Nat.not_lt_of_ge (tFacts p hT).2.2) hlo⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem hTcard : T.card = 29 := (List.toFinset_card_of_nodup tNodup).trans (by rfl)
+  have hodd : (T.filter (fun q => q % 4 = 3)).card % 2 = 1 := by
+    dsimp only [T, tList]
+    decide
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem hc : S.card = 80 := (List.toFinset_card_of_nodup sNodup).trans (by rfl)
+  have hTcard : T.card = 29 := (List.toFinset_card_of_nodup tNodup).trans (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem hgs : 4 * (T.card + 2 * S.card + 1) ≤ (T.card - 1)^2 := by
-  rw [hTcard, hc]
-  decide
+  have hc : S.card = 80 := (List.toFinset_card_of_nodup sNodup).trans (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem hdisc : 4 * (∏ q ∈ T, q) ≤ ((2 : ℕ)^78)^2 := by
-  change 4 * tList.toFinset.prod (fun q : ℕ => q) ≤ _
-  rw [List.prod_toFinset (fun q : ℕ => q) tNodup]
-  dsimp only [tList]
-  decide
+  have hgs : 4 * (T.card + 2 * S.card + 1) ≤ (T.card - 1)^2 := by
+    rw [hTcard, hc]
+    decide
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 500000 in
-private theorem hprod : (∏ p ∈ S, p) ≤ 2^730 := by
-  change sList.toFinset.prod (fun p : ℕ => p) ≤ _
-  rw [List.prod_toFinset (fun p : ℕ => p) sNodup]
-  dsimp only [sList, s0, s1, s2, s3, s4, s5, s6, s7]
-  decide
+  have hdisc : 4 * (∏ q ∈ T, q) ≤ ((2 : ℕ)^78)^2 := by
+    change 4 * tList.toFinset.prod (fun q : ℕ => q) ≤ _
+    rw [List.prod_toFinset (fun q : ℕ => q) tNodup]
+    dsimp only [tList]
+    decide
+
+  have hprod : (∏ p ∈ S, p) ≤ 2^730 := by
+    change sList.toFinset.prod (fun p : ℕ => p) ≤ _
+    rw [List.prod_toFinset (fun p : ℕ => p) sNodup]
+    dsimp only [sList, s0, s1, s2, s3, s4, s5, s6, s7]
+    decide
+  exact ⟨T,S,ht,hodd,hp,hgs,hdisc,hc,hprod⟩
 
 theorem main : H1 → H2 → OMA.R_Erdos90_erdos_90_variants_sawin_explicit_R1.H2 := by
   intro tower transfer
+  obtain ⟨T,S,ht,hodd,hp,hgs,hdisc,hc,hprod⟩ := finite_prime_witnesses
   refine ⟨S,fun _ => 1,fun _ => 2,fun _ => 3,(2:ℝ)^80,2,by norm_num,by norm_num,
     fun p h => ⟨(hp p h).1,by norm_num,by norm_num,by norm_num⟩,by simpa only [Nat.cast_ofNat, Nat.cast_one] using exponent_bound S hc hprod,?_⟩
   intro N
