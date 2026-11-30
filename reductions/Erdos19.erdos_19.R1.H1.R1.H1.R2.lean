@@ -7,10 +7,12 @@ import Mathlib
 For at most 32 blocks and at most one block of size four or five, count
 the covered pairs and the blocks through each point. A four-point block
 gives four independent odd-degree points in the pair graph. A five-point
-block gives an even graph with at most eleven edges. The two graph
-inputs group disjoint triples and assign allowed colours to the edges.
-Written arguments appear in desk notes 755970, 755986, 758316, 761922,
-763616 and 763661. Remaining orders and block shapes are kept in H1.
+block gives an even graph with at most eleven edges. Disjoint triples are paired by Tutte's theorem. An intersecting family
+has at most seven members, and every subfamily of at least nineteen
+triples has a connected disjointness graph. Colouring the remaining
+two-point blocks and treating other orders and block shapes are the
+two inputs. Written arguments for the edge colourings appear in desk
+notes 755986, 758316, 761922, 763616 and 763661.
 
 Credit: @Katsurado
 -/
@@ -34,18 +36,8 @@ def H1 : Prop := ∀ (n : ℕ) (L : Finset (Finset (Fin n))),
       2 ≤ (L.filter (fun b => 4 ≤ b.card)).card) →
     ∃ c : L → Fin n, ∀ A B : L, A ≠ B → (A.val ∩ B.val).Nonempty → c A ≠ c B
 
-/-- A matching of disjoint triples, assigning a separate colour to each unmatched triple. -/
-def H2 : Prop := ∀ T : Finset (Finset (Fin 13)),
-    (∀ b ∈ T, b.card = 3) →
-    (∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1) →
-    19 ≤ T.card → T.card ≤ 26 →
-    ∃ c : Finset (Fin 13) → Fin 13,
-      (∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).Nonempty → c a ≠ c b) ∧
-      (∀ k, (T.filter (fun b => c b = k)).card ≤ 2) ∧
-      (T.card ≤ 22 → ∀ a ∈ T, c a ≠ (12 : Fin 13))
-
 /-- Edge-list extension for small graphs with zero or four independent odd-degree points. -/
-def H3 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13)),
+def H2 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13)),
     let V := (Finset.univ : Finset (Fin 13)).filter (fun x => Odd ((P.filter (fun b => x ∈ b)).card))
     (∀ e ∈ P, e.card = 2) → (P.card ≤ 9 ∧ (V.card = 0 ∨ V.card = 4) ∨ P.card ≤ 11 ∧ V.card = 0) →
     (∀ e ∈ P, (e ∩ V).card ≤ 1) →
@@ -56,22 +48,26 @@ def H3 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 
       (∀ e ∈ P, ∀ x ∈ e, g e ∉ F x) ∧
       ∀ a ∈ P, ∀ b ∈ P, a ≠ b → (a ∩ b).Nonempty → g a ≠ g b
 
+lemma pair_sets_disjoint (L : Finset (Finset (Fin 13)))
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1) :
+    (L : Set (Finset (Fin 13))).PairwiseDisjoint (fun b => b.powersetCard 2) := by
+  classical
+  intro a ha b hb hab
+  change Disjoint (a.powersetCard 2) (b.powersetCard 2)
+  rw [Finset.disjoint_left]
+  intro p hpa hpb
+  obtain ⟨hsa, hcard⟩ := Finset.mem_powersetCard.mp hpa
+  have hsb := (Finset.mem_powersetCard.mp hpb).1
+  have hle := Finset.card_le_card (Finset.subset_inter hsa hsb)
+  have hcap := lin a ha b hb hab
+  omega
+
 lemma pair_weight_sum (L : Finset (Finset (Fin 13)))
     (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b) :
     (∑ b ∈ L, b.card.choose 2) = 78 := by
   classical
-  have hdisj : (L : Set (Finset (Fin 13))).PairwiseDisjoint
-      (fun b => b.powersetCard 2) := by
-    intro a ha b hb hab
-    change Disjoint (a.powersetCard 2) (b.powersetCard 2)
-    rw [Finset.disjoint_left]
-    intro p hpa hpb
-    obtain ⟨hsa, hcard⟩ := Finset.mem_powersetCard.mp hpa
-    have hsb := (Finset.mem_powersetCard.mp hpb).1
-    have hle := Finset.card_le_card (Finset.subset_inter hsa hsb)
-    have hcap := lin a ha b hb hab
-    omega
+  have hdisj := pair_sets_disjoint L lin
   have hunion : L.biUnion (fun b => b.powersetCard 2) =
       (Finset.univ : Finset (Fin 13)).powersetCard 2 := by
     ext p
@@ -557,9 +553,555 @@ lemma overlap_budget (O : Finset (Finset (Fin 13))) (c : Finset (Fin 13) → Fin
     _ ≤ 2 * 2 := Nat.mul_le_mul_right 2 (fiber k)
     _ = 4 := rfl
 
-theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
+lemma triple_count_bound (T : Finset (Finset (Fin 13))) (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1) : T.card ≤ 26 := by
   classical
-  intro residual matchTriples extendPairs n L hsize hlin hcover hcritical hrange
+  have sub : T.biUnion (fun a => a.powersetCard 2) ⊆
+      (Finset.univ : Finset (Fin 13)).powersetCard 2 := by
+    intro p hp
+    obtain ⟨a, _, hpa⟩ := Finset.mem_biUnion.mp hp
+    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp hpa).2⟩
+  have total : 3 * T.card ≤ 78 := calc
+    _ = ∑ _a ∈ T, (3 : ℕ) := by simp [Nat.mul_comm]
+    _ = ∑ a ∈ T, (a.powersetCard 2).card := by
+      refine Finset.sum_congr rfl fun a ha => ?_
+      rw [Finset.card_powersetCard, hsize a ha] <;> decide
+    _ = (T.biUnion (fun a => a.powersetCard 2)).card :=
+      (Finset.card_biUnion (pair_sets_disjoint T hlin)).symm
+    _ ≤ _ := Finset.card_le_card sub
+    _ = 78 := by rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin] <;> decide
+  omega
+
+lemma triple_pencil (T : Finset (Finset (Fin 13)))
+    (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1)
+    (x : Fin 13) : (T.filter (fun a => x ∈ a)).card ≤ 6 := by
+  classical
+  let S := T.filter (fun a => x ∈ a)
+  have hdisj : (S : Set (Finset (Fin 13))).PairwiseDisjoint (fun b => b.erase x) := by
+    intro a ha b hb hab
+    change Disjoint (a.erase x) (b.erase x)
+    rw [Finset.disjoint_left]
+    intro y hya hyb
+    have hcap := hlin a (Finset.mem_filter.mp ha).1 b (Finset.mem_filter.mp hb).1 hab
+    exact (Finset.mem_erase.mp hya).1 (Finset.card_le_one.mp hcap y
+      (Finset.mem_inter.mpr ⟨(Finset.mem_erase.mp hya).2, (Finset.mem_erase.mp hyb).2⟩)
+      x (Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp ha).2, (Finset.mem_filter.mp hb).2⟩))
+  have htotal : S.card * 2 ≤ 12 := by
+    calc
+      S.card * 2 = ∑ _b ∈ S, (2 : ℕ) := by simp
+      _ = ∑ b ∈ S, (b.erase x).card := by
+        apply Finset.sum_congr rfl
+        intro b hb
+        obtain ⟨hbT, hxb⟩ := Finset.mem_filter.mp hb
+        rw [Finset.card_erase_of_mem hxb, hsize b hbT]
+      _ = (S.biUnion (fun b => b.erase x)).card := (Finset.card_biUnion hdisj).symm
+      _ ≤ ((Finset.univ : Finset (Fin 13)).erase x).card := by
+        apply Finset.card_le_card
+        intro y hy
+        obtain ⟨b, _, hyb⟩ := Finset.mem_biUnion.mp hy
+        exact Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hyb).1, Finset.mem_univ y⟩
+      _ = 12 := by simp
+  change S.card ≤ 6
+  omega
+
+lemma triple_meets_bound (T : Finset (Finset (Fin 13)))
+    (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1)
+    {a : Finset (Fin 13)} (ha : a ∈ T) :
+    (T.filter (fun b => (b ∩ a).Nonempty)).card ≤ 16 := by
+  classical
+  let M := T.filter (fun b => (b ∩ a).Nonempty)
+  let other (x : Fin 13) := (T.filter (fun b => x ∈ b)).erase a
+  have hother (x : Fin 13) (hx : x ∈ a) : (other x).card ≤ 5 := by
+    have h := triple_pencil T hsize hlin x
+    have ham : a ∈ T.filter (fun b => x ∈ b) := Finset.mem_filter.mpr ⟨ha, hx⟩
+    change ((T.filter (fun b => x ∈ b)).erase a).card ≤ 5
+    rw [Finset.card_erase_of_mem ham]
+    omega
+  have hsub : M.erase a ⊆ a.biUnion other := by
+    intro b hb
+    obtain ⟨hne, hbM⟩ := Finset.mem_erase.mp hb
+    obtain ⟨hbT, x, hxb⟩ := Finset.mem_filter.mp hbM
+    obtain ⟨hx, hxa⟩ := Finset.mem_inter.mp hxb
+    exact Finset.mem_biUnion.mpr ⟨x, hxa,
+      Finset.mem_erase.mpr ⟨hne, Finset.mem_filter.mpr ⟨hbT, hx⟩⟩⟩
+  have hrest : (M.erase a).card ≤ 15 := calc
+    _ ≤ (a.biUnion other).card := Finset.card_le_card hsub
+    _ ≤ a.card * 5 := Finset.card_biUnion_le_card_mul a other 5 hother
+    _ = 15 := by rw [hsize a ha]
+  have hnon : a.Nonempty := Finset.card_pos.mp (by simp [hsize a ha])
+  have haM : a ∈ M := Finset.mem_filter.mpr ⟨ha, by simpa using hnon⟩
+  have hcard := Finset.card_erase_add_one haM
+  change M.card ≤ 16
+  omega
+
+lemma cross_nine (T : Finset (Finset (Fin 13))) (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1)
+    {a b : Finset (Fin 13)} (ha : a ∈ T) (hb : b ∈ T) (hab : Disjoint a b) :
+    (T.filter (fun c => (c ∩ a).Nonempty ∧ (c ∩ b).Nonempty)).card ≤ 9 := by
+  classical
+  let S := T.filter (fun c => (c ∩ a).Nonempty ∧ (c ∩ b).Nonempty)
+  let pick (s : Finset (Fin 13)) : Fin 13 := if h : s.Nonempty then Classical.choose h else 0
+  have pick_mem {s : Finset (Fin 13)} (h : s.Nonempty) : pick s ∈ s := by
+    simpa only [pick, dif_pos h] using Classical.choose_spec h
+  let f (c : Finset (Fin 13)) : Fin 13 × Fin 13 := (pick (c ∩ a), pick (c ∩ b))
+  have spec {c : Finset (Fin 13)} (hc : c ∈ S) :
+      (f c).1 ∈ c ∧ (f c).1 ∈ a ∧ (f c).2 ∈ c ∧ (f c).2 ∈ b := by
+    obtain ⟨_, hca, hcb⟩ := Finset.mem_filter.mp hc
+    have hx := Finset.mem_inter.mp (pick_mem hca)
+    have hy := Finset.mem_inter.mp (pick_mem hcb)
+    exact ⟨hx.1, hx.2, hy.1, hy.2⟩
+  calc
+    S.card ≤ (a.product b).card := by
+      apply Finset.card_le_card_of_injOn f
+      · intro c hc
+        obtain ⟨_, hxa, _, hyb⟩ := spec hc
+        exact Finset.mem_product.mpr ⟨hxa, hyb⟩
+      · intro c hc d hd heq
+        by_contra hne
+        obtain ⟨hxc, hxa, hyc, hyb⟩ := spec hc
+        obtain ⟨hxd, _, hyd, _⟩ := spec hd
+        have he : f c = f d := heq
+        have hcap := hlin c (Finset.mem_filter.mp hc).1 d (Finset.mem_filter.mp hd).1 hne
+        have hx : (f c).1 ∈ c ∩ d := Finset.mem_inter.mpr ⟨hxc, by simpa only [he] using hxd⟩
+        have hy : (f c).2 ∈ c ∩ d := Finset.mem_inter.mpr ⟨hyc, by simpa only [he] using hyd⟩
+        have hxy := Finset.card_le_one.mp hcap (f c).1 hx (f c).2 hy
+        exact Finset.disjoint_left.mp hab hxa (by simpa only [hxy] using hyb)
+    _ = 9 := by simp [Finset.card_product, hsize a ha, hsize b hb]
+
+lemma triple_intersecting_seven (T : Finset (Finset (Fin 13)))
+    (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1)
+    (allmeet : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).Nonempty) :
+    T.card ≤ 7 := by
+  classical
+  by_cases common : ∃ x : Fin 13, ∀ a ∈ T, x ∈ a
+  · obtain ⟨x, hx⟩ := common
+    have heq : T.filter (fun a => x ∈ a) = T := by
+      ext a
+      exact ⟨fun h => (Finset.mem_filter.mp h).1, fun h => Finset.mem_filter.mpr ⟨h, hx a h⟩⟩
+    have hdeg := triple_pencil T hsize hlin x
+    rw [heq] at hdeg
+    omega
+  · have avoid (x : Fin 13) : ∃ g ∈ T, x ∉ g := by
+      by_contra h
+      apply common
+      refine ⟨x, ?_⟩
+      intro a ha
+      by_contra hx
+      exact h ⟨a, ha, hx⟩
+    have uniquePair (x y : Fin 13) (hxy : x ≠ y) :
+        (T.filter (fun a => x ∈ a ∧ y ∈ a)).card ≤ 1 := by
+      refine Finset.card_le_one.mpr fun a ha b hb => ?_
+      by_contra hab
+      obtain ⟨haT, hxa, hya⟩ := Finset.mem_filter.mp ha
+      obtain ⟨hbT, hxb, hyb⟩ := Finset.mem_filter.mp hb
+      exact hxy (Finset.card_le_one.mp (hlin a haT b hbT hab)
+        x (Finset.mem_inter.mpr ⟨hxa, hxb⟩) y (Finset.mem_inter.mpr ⟨hya, hyb⟩))
+    have degree (x : Fin 13) : (T.filter (fun a => x ∈ a)).card ≤ 3 := by
+      obtain ⟨g, hg, hxg⟩ := avoid x
+      let B := fun y : Fin 13 => T.filter (fun a => x ∈ a ∧ y ∈ a)
+      have sub : T.filter (fun a => x ∈ a) ⊆ g.biUnion B := by
+        intro a ha
+        obtain ⟨haT, hxa⟩ := Finset.mem_filter.mp ha
+        have hne : a ≠ g := fun h => hxg (h ▸ hxa)
+        obtain ⟨y, hy⟩ := allmeet a haT g hg hne
+        obtain ⟨hya, hyg⟩ := Finset.mem_inter.mp hy
+        exact Finset.mem_biUnion.mpr ⟨y, hyg, Finset.mem_filter.mpr ⟨haT, hxa, hya⟩⟩
+      have atMostOne (y : Fin 13) (hy : y ∈ g) : (B y).card ≤ 1 := by
+        apply uniquePair x y
+        intro h
+        exact hxg (h.symm ▸ hy)
+      calc
+        _ ≤ (g.biUnion B).card := Finset.card_le_card sub
+        _ ≤ g.card * 1 := Finset.card_biUnion_le_card_mul g B 1 atMostOne
+        _ = 3 := by simp [hsize g hg]
+    obtain ⟨g, hg, _⟩ := avoid 0
+    let D := fun x : Fin 13 => (T.filter (fun a => x ∈ a)).erase g
+    have coverOthers : T.erase g ⊆ g.biUnion D := by
+      intro a ha
+      obtain ⟨hag, haT⟩ := Finset.mem_erase.mp ha
+      obtain ⟨x, hx⟩ := allmeet a haT g hg hag
+      obtain ⟨hxa, hxg⟩ := Finset.mem_inter.mp hx
+      exact Finset.mem_biUnion.mpr ⟨x, hxg,
+        Finset.mem_erase.mpr ⟨hag, Finset.mem_filter.mpr ⟨haT, hxa⟩⟩⟩
+    have atMostTwo (x : Fin 13) (hx : x ∈ g) : (D x).card ≤ 2 := by
+      have hgin : g ∈ T.filter (fun a => x ∈ a) := Finset.mem_filter.mpr ⟨hg, hx⟩
+      change ((T.filter (fun a => x ∈ a)).erase g).card ≤ 2
+      rw [Finset.card_erase_of_mem hgin]
+      have hd := degree x
+      omega
+    have herase : (T.erase g).card ≤ 6 := calc
+      _ ≤ (g.biUnion D).card := Finset.card_le_card coverOthers
+      _ ≤ g.card * 2 := Finset.card_biUnion_le_card_mul g D 2 atMostTwo
+      _ = 6 := by rw [hsize g hg]
+    rw [Finset.card_erase_of_mem hg] at herase
+    omega
+
+lemma triple_cross_cut (T : Finset (Finset (Fin 13)))
+    (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1)
+    (A B : Finset (Finset (Fin 13))) (hAT : A ⊆ T) (hBT : B ⊆ T)
+    (sep : Disjoint A B) (large : 19 ≤ A.card + B.card) (ha : A.Nonempty) (hb : B.Nonempty) :
+    ∃ a ∈ A, ∃ b ∈ B, Disjoint a b := by
+  classical
+  let U := A ∪ B
+  have hUT : U ⊆ T := Finset.union_subset hAT hBT
+  have hlarge : 19 ≤ U.card := by
+    simpa only [U, Finset.card_union_of_disjoint sep] using large
+  have partner (a : Finset (Fin 13)) (haU : a ∈ U) : ∃ b ∈ U, Disjoint a b := by
+    by_contra hn
+    have hsub : U ⊆ U.filter (fun b => (b ∩ a).Nonempty) := by
+      intro b hbU
+      refine Finset.mem_filter.mpr ⟨hbU, Finset.not_disjoint_iff_nonempty_inter.mp ?_⟩
+      exact fun hba => hn ⟨b, hbU, hba.symm⟩
+    have hmeet := triple_meets_bound U (fun c hc => hsize c (hUT hc))
+      (fun c hc d hd => hlin c (hUT hc) d (hUT hd)) haU
+    have hle := (Finset.card_le_card hsub).trans hmeet
+    omega
+  have side_bound (X Y : Finset (Finset (Fin 13))) (hU : U = X ∪ Y) (hYT : Y ⊆ T)
+      (hx : X.Nonempty) (cross : ∀ x ∈ X, ∀ y ∈ Y, ¬ Disjoint x y) : Y.card ≤ 9 := by
+    obtain ⟨a, haX⟩ := hx
+    have haU : a ∈ U := by rw [hU]; exact Finset.mem_union.mpr (Or.inl haX)
+    obtain ⟨b, hbU, hab⟩ := partner a haU
+    have hbXY : b ∈ X ∪ Y := by rwa [← hU]
+    have hbX : b ∈ X := (Finset.mem_union.mp hbXY).resolve_right (fun hy => cross a haX b hy hab)
+    have hsub : Y ⊆ T.filter (fun c => (c ∩ a).Nonempty ∧ (c ∩ b).Nonempty) := by
+      intro c hc
+      refine Finset.mem_filter.mpr ⟨hYT hc, ?_, ?_⟩
+      · exact Finset.not_disjoint_iff_nonempty_inter.mp (fun h => cross a haX c hc h.symm)
+      · exact Finset.not_disjoint_iff_nonempty_inter.mp (fun h => cross b hbX c hc h.symm)
+    exact (Finset.card_le_card hsub).trans (cross_nine T hsize hlin (hUT haU) (hUT hbU) hab)
+  by_contra hn
+  have hB := side_bound A B rfl hBT ha (fun a haA b hbB h => hn ⟨a, haA, b, hbB, h⟩)
+  have hA := side_bound B A (Finset.union_comm A B) hAT hb
+    (fun b hbB a haA h => hn ⟨a, haA, b, hbB, h.symm⟩)
+  omega
+
+lemma exists_padded_graph (T : Finset (Finset (Fin 13))) (d : ℕ)
+    (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1) :
+    ∃ G : SimpleGraph (↑T ⊕ Fin d),
+      (∀ x y : ↑T, G.Adj (Sum.inl x) (Sum.inl y) → Disjoint x.val y.val) ∧
+      (∀ S : Finset (↑T ⊕ Fin d), (∀ x ∈ S, ∀ y ∈ S, x ≠ y → ¬ G.Adj x y) → S.card ≤ 7) ∧
+      (∀ X Y : Finset (↑T ⊕ Fin d), Disjoint X Y → 19 ≤ X.card + Y.card →
+        X.Nonempty → Y.Nonempty → ∃ x ∈ X, ∃ y ∈ Y, G.Adj x y) := by
+  classical
+  let block : (↑T ⊕ Fin d) → Finset (Fin 13)
+    | .inl a => a.val
+    | .inr _ => ∅
+  let G : SimpleGraph (↑T ⊕ Fin d) :=
+    { Adj := fun x y => x ≠ y ∧ Disjoint (block x) (block y)
+      symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
+      loopless := ⟨fun _ h => h.1 rfl⟩ }
+  let paddedOriginals (S : Finset (↑T ⊕ Fin d)) : Finset (Finset (Fin 13)) :=
+    S.toLeft.map ⟨Subtype.val, Subtype.val_injective⟩
+
+  have mem_paddedOriginals
+      {S : Finset (↑T ⊕ Fin d)} {a : Finset (Fin 13)} :
+      a ∈ paddedOriginals S ↔ ∃ ha : a ∈ T, Sum.inl (⟨a, ha⟩ : ↑T) ∈ S := by
+    constructor
+    · intro ha
+      obtain ⟨x, hx, he⟩ := Finset.mem_map.mp ha
+      change x.val = a at he
+      subst a
+      exact ⟨x.property, Finset.mem_toLeft.mp hx⟩
+    · rintro ⟨ha, hx⟩
+      exact Finset.mem_map.mpr ⟨⟨a, ha⟩, Finset.mem_toLeft.mpr hx, rfl⟩
+  have paddedOriginals_subset
+      (S : Finset (↑T ⊕ Fin d)) : paddedOriginals S ⊆ T := by
+    intro a ha
+    obtain ⟨h, _⟩ := mem_paddedOriginals.mp ha
+    exact h
+  have paddedOriginals_card
+      (S : Finset (↑T ⊕ Fin d)) (h : ¬ S.toRight.Nonempty) : (paddedOriginals S).card = S.card := by
+    have hzero : S.toRight.card = 0 := by
+      by_contra hn
+      exact h (Finset.card_pos.mp (Nat.pos_of_ne_zero hn))
+    have hc : S.toLeft.card + S.toRight.card = S.card := Finset.card_toLeft_add_card_toRight
+    simpa only [paddedOriginals, Finset.card_map, hzero, Nat.add_zero] using hc
+  refine ⟨G, (fun _ _ hadj => hadj.2), ?_, ?_⟩
+  · intro S indep
+    by_cases hd : S.toRight.Nonempty
+    · obtain ⟨i, hi⟩ := hd
+      have hiS : Sum.inr i ∈ S := Finset.mem_toRight.mp hi
+      have sub : S ⊆ {Sum.inr i} := by
+        intro x hx
+        apply Finset.mem_singleton.mpr
+        by_contra hne
+        exact indep x hx _ hiS hne ⟨hne, by simp [block]⟩
+      exact (Finset.card_le_card sub).trans (by simp)
+    · rw [← paddedOriginals_card S hd]
+      apply triple_intersecting_seven (paddedOriginals S)
+        (fun a ha => hsize a (paddedOriginals_subset S ha))
+        (fun a ha b hb => hlin a (paddedOriginals_subset S ha) b (paddedOriginals_subset S hb))
+      intro a ha b hb hab
+      obtain ⟨haT, haS⟩ := mem_paddedOriginals.mp ha
+      obtain ⟨hbT, hbS⟩ := mem_paddedOriginals.mp hb
+      have hne : (Sum.inl (⟨a, haT⟩ : ↑T) : ↑T ⊕ Fin d) ≠ Sum.inl (⟨b, hbT⟩ : ↑T) :=
+        fun h => hab (congrArg block h)
+      exact Finset.not_disjoint_iff_nonempty_inter.mp (fun h => indep _ haS _ hbS hne ⟨hne, h⟩)
+  · intro X Y sep large hx hy
+    have ne {x y : ↑T ⊕ Fin d} (hxX : x ∈ X) (hyY : y ∈ Y) : x ≠ y := by
+      rintro rfl
+      exact Finset.disjoint_left.mp sep hxX hyY
+    by_cases hxD : X.toRight.Nonempty
+    · obtain ⟨i, hi⟩ := hxD
+      have hiX : Sum.inr i ∈ X := Finset.mem_toRight.mp hi
+      obtain ⟨y, hyY⟩ := hy
+      exact ⟨_, hiX, y, hyY, ne hiX hyY, by simp [block]⟩
+    by_cases hyD : Y.toRight.Nonempty
+    · obtain ⟨i, hi⟩ := hyD
+      have hiY : Sum.inr i ∈ Y := Finset.mem_toRight.mp hi
+      obtain ⟨x, hxX⟩ := hx
+      exact ⟨x, hxX, _, hiY, ne hxX hiY, by simp [block]⟩
+    have hX := paddedOriginals_card X hxD
+    have hY := paddedOriginals_card Y hyD
+    have dis : Disjoint (paddedOriginals X) (paddedOriginals Y) := by
+      rw [Finset.disjoint_left]
+      intro a ha hb
+      obtain ⟨_, haX⟩ := mem_paddedOriginals.mp ha
+      obtain ⟨_, haY⟩ := mem_paddedOriginals.mp hb
+      exact Finset.disjoint_left.mp sep haX haY
+    obtain ⟨a, ha, b, hb, hab⟩ := triple_cross_cut T hsize hlin (paddedOriginals X) (paddedOriginals Y)
+      (paddedOriginals_subset X) (paddedOriginals_subset Y) dis (by simpa only [hX, hY] using large)
+      (Finset.card_pos.mp (by rw [hX]; exact Finset.card_pos.mpr hx))
+      (Finset.card_pos.mp (by rw [hY]; exact Finset.card_pos.mpr hy))
+    obtain ⟨_, haX⟩ := mem_paddedOriginals.mp ha
+    obtain ⟨_, hbY⟩ := mem_paddedOriginals.mp hb
+    exact ⟨_, haX, _, hbY, ne haX hbY, hab⟩
+
+lemma components_le_of_independence {V : Type} [Fintype V] (G : SimpleGraph V)
+    (alpha : ∀ S : Finset V, (∀ x ∈ S, ∀ y ∈ S, x ≠ y → ¬ G.Adj x y) → S.card ≤ 7)
+    (u : Set V) : ((⊤ : G.Subgraph).deleteVerts u).coe.oddComponents.ncard ≤ 7 := by
+  classical
+  let H := (⊤ : G.Subgraph).deleteVerts u
+  let C : Set H.coe.ConnectedComponent := H.coe.oddComponents
+  let rep (c : H.coe.ConnectedComponent) : V := c.out.val
+  have mk_rep (c : H.coe.ConnectedComponent) : H.coe.connectedComponentMk c.out = c := c.out_eq
+  have inj : Function.Injective rep := by
+    intro c d h
+    have hout : c.out = d.out := Subtype.ext h
+    exact (mk_rep c).symm.trans ((congrArg H.coe.connectedComponentMk hout).trans (mk_rep d))
+  let S := C.toFinite.toFinset.image rep
+  have hind : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → ¬ G.Adj x y := by
+    intro x hx y hy hxy hadj
+    obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨d, _, rfl⟩ := Finset.mem_image.mp hy
+    have he : H.coe.Adj c.out d.out := SimpleGraph.Subgraph.deleteVerts_adj.mpr
+      ⟨trivial, c.out.property.2, trivial, d.out.property.2, hadj⟩
+    have heq := SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj he
+    exact hxy (congrArg rep ((mk_rep c).symm.trans (heq.trans (mk_rep d))))
+  calc
+    C.ncard = C.toFinite.toFinset.card := Set.ncard_eq_toFinset_card C C.toFinite
+    _ = S.card := (Finset.card_image_of_injective C.toFinite.toFinset inj).symm
+    _ ≤ 7 := alpha S hind
+
+lemma remaining_card {V : Type} [Fintype V] (G : SimpleGraph V) (u : Set V) :
+    Nat.card ((⊤ : G.Subgraph).deleteVerts u).verts = Nat.card V - u.ncard := by
+  classical
+  rw [SimpleGraph.Subgraph.deleteVerts_verts, SimpleGraph.Subgraph.verts_top, Nat.card_coe_set_eq]
+  have disj : Disjoint ((Set.univ : Set V) \ u) u :=
+    Set.disjoint_left.mpr fun _ hx hu => hx.2 hu
+  have htotal := Set.ncard_union_eq disj (Set.toFinite _) (Set.toFinite _)
+  rw [Set.sdiff_union_of_subset (Set.subset_univ u), Set.ncard_univ] at htotal
+  omega
+
+lemma perfect_of_component_bounds {V : Type} [Fintype V] (G : SimpleGraph V)
+    (even : Even (Nat.card V))
+    (small : ∀ u : Set V, u.ncard ≤ 5 → ((⊤ : G.Subgraph).deleteVerts u).coe.Preconnected)
+    (few : ∀ u : Set V, ((⊤ : G.Subgraph).deleteVerts u).coe.oddComponents.ncard ≤ 7) :
+    ∃ M : G.Subgraph, M.IsPerfectMatching := by
+  classical
+  apply SimpleGraph.tutte.mpr
+  intro u hviol
+  let H := ((⊤ : G.Subgraph).deleteVerts u).coe
+  change u.ncard < H.oddComponents.ncard at hviol
+  have alternatives :
+      (u.ncard = 0 ∧ H.oddComponents.ncard = 1) ∨
+      (u.ncard = 6 ∧ H.oddComponents.ncard = 7) := by
+    by_cases hs : u.ncard ≤ 5
+    · have hconn : H.Preconnected := small u hs
+      letI : Subsingleton H.ConnectedComponent := hconn.subsingleton_connectedComponent
+      letI : Fintype H.ConnectedComponent := Fintype.ofFinite _
+      have hone : H.oddComponents.ncard ≤ 1 := by
+        rw [Set.ncard_eq_toFinset_card']
+        exact Finset.card_le_one.mpr (fun a _ b _ => Subsingleton.elim a b)
+      exact Or.inl ⟨by omega, by omega⟩
+    · have hseven : H.oddComponents.ncard ≤ 7 := few u
+      exact Or.inr ⟨by omega, by omega⟩
+  have hodd : Odd H.oddComponents.ncard := by
+    rcases alternatives with ⟨_, h⟩ | ⟨_, h⟩
+    · exact ⟨0, by omega⟩
+    · exact ⟨3, by omega⟩
+  have hleft : Odd (Nat.card ((⊤ : G.Subgraph).deleteVerts u).verts) :=
+    (SimpleGraph.odd_ncard_oddComponents H).mp hodd
+  obtain ⟨j, hj⟩ := hleft
+  obtain ⟨k, hk⟩ := even
+  have hc := remaining_card G u
+  rcases alternatives with ⟨hu, _⟩ | ⟨hu, _⟩ <;> omega
+
+lemma survivors_preconnected {V : Type} [Fintype V] (G : SimpleGraph V)
+    (largeCuts : ∀ (X Y : Finset V), Disjoint X Y → 19 ≤ X.card + Y.card →
+      X.Nonempty → Y.Nonempty → ∃ x ∈ X, ∃ y ∈ Y, G.Adj x y)
+    (size : 24 ≤ Nat.card V) (u : Set V) (small : u.ncard ≤ 5) :
+    ((⊤ : G.Subgraph).deleteVerts u).coe.Preconnected := by
+  classical
+  let H := (⊤ : G.Subgraph).deleteVerts u
+  letI : Fintype H.verts := Fintype.ofFinite _
+  change H.coe.Preconnected
+  intro a b
+  by_contra hab
+  let A : Finset H.verts := Finset.univ.filter (H.coe.Reachable a)
+  let B : Finset H.verts := Finset.univ \ A
+  let emb : H.verts ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
+  have ha : a ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, SimpleGraph.Reachable.refl _⟩
+  have hb : b ∈ B := Finset.mem_sdiff.mpr
+    ⟨Finset.mem_univ _, fun h => hab (Finset.mem_filter.mp h).2⟩
+  have hdisj : Disjoint (A.map emb) (B.map emb) := by
+    apply (Finset.disjoint_map emb).mpr
+    apply Finset.disjoint_left.mpr
+    intro z hzA hzB
+    exact (Finset.mem_sdiff.mp hzB).2 hzA
+  have hsize : 19 ≤ (A.map emb).card + (B.map emb).card := by
+    have htotal : B.card + A.card = Fintype.card H.verts := by
+      simpa only [Finset.card_univ] using Finset.card_sdiff_add_card_eq_card (Finset.subset_univ A)
+    have hrem : Nat.card H.verts = Nat.card V - u.ncard := remaining_card G u
+    have hbound : 19 ≤ Nat.card H.verts := by omega
+    rw [Nat.card_eq_fintype_card] at hbound
+    simp only [Finset.card_map]
+    omega
+  obtain ⟨x, hx, y, hy, hadj⟩ := largeCuts (A.map emb) (B.map emb) hdisj hsize
+    ⟨emb a, (Finset.mem_map' emb).mpr ha⟩ ⟨emb b, (Finset.mem_map' emb).mpr hb⟩
+  obtain ⟨x', hx', rfl⟩ := Finset.mem_map.mp hx
+  obtain ⟨y', hy', rfl⟩ := Finset.mem_map.mp hy
+  have hedge : H.coe.Adj x' y' := SimpleGraph.Subgraph.Adj.coe <|
+    SimpleGraph.Subgraph.deleteVerts_adj.mpr
+      ⟨by trivial, x'.2.2, by trivial, y'.2.2, hadj⟩
+  have hreachesX : H.coe.Reachable a x' := (Finset.mem_filter.mp hx').2
+  have hreach : H.coe.Reachable a y' := hreachesX.trans hedge.reachable
+  exact (Finset.mem_sdiff.mp hy').2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hreach⟩)
+
+lemma perfect_pair_labels {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ)
+    (hk : Fintype.card V = 2 * k) (M : G.Subgraph) (hm : M.IsPerfectMatching) :
+    ∃ c : V → Fin k, (∀ x y, x ≠ y → c x = c y → G.Adj x y) ∧
+      ∀ j, (Finset.univ.filter (fun x => c x = j)).card ≤ 2 := by
+  classical
+  letI : Fintype M.edgeSet := Fintype.ofFinite _
+  let edge (x : V) : M.edgeSet := hm.1.toEdge ⟨x, hm.2 x⟩
+  have incident (x : V) : x ∈ (edge x : Sym2 V) :=
+    hm.1.mem_coe_toEdge (hm.2 x)
+  have fiber : ∀ e : M.edgeSet, (Finset.univ.filter (fun x => edge x = e)).card = 2 := by
+    rintro ⟨⟨u, v⟩, huv⟩
+    change M.Adj u v at huv
+    have endpoints : Finset.univ.filter (fun x => edge x = ⟨s(u, v), huv⟩) =
+        ({u, v} : Finset V) := by
+      ext x
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Finset.mem_singleton]
+      constructor
+      · intro hx
+        have hmem := incident x
+        rw [hx] at hmem
+        exact Sym2.mem_iff.mp hmem
+      · rintro (rfl | rfl)
+        · exact hm.1.toEdge_eq_of_adj huv
+        · exact (hm.1.toEdge_eq_toEdge_of_adj huv).symm.trans (hm.1.toEdge_eq_of_adj huv)
+    rw [endpoints]
+    exact Finset.card_pair huv.ne
+  have htotal : Fintype.card M.edgeSet * 2 = Fintype.card V := by
+    simpa [fiber] using
+      (Finset.sum_card_fiberwise_eq_card_filter (Finset.univ : Finset V)
+        (Finset.univ : Finset M.edgeSet) edge)
+  let label : M.edgeSet ≃ Fin k := Fintype.equivFinOfCardEq (by omega)
+  refine ⟨fun x => label (edge x), ?_, ?_⟩
+  · intro x y hne hsame
+    have heq : edge x = edge y := label.injective hsame
+    have hy : y ∈ (edge x : Sym2 V) := by rw [heq]; exact incident y
+    have hval := (Sym2.mem_and_mem_iff hne).mp ⟨incident x, hy⟩
+    have hmem := (edge x).property
+    rw [hval] at hmem
+    exact M.adj_sub (SimpleGraph.Subgraph.mem_edgeSet.mp hmem)
+  · intro j
+    obtain ⟨e, rfl⟩ := label.surjective j
+    simpa only [label.injective.eq_iff] using (fiber e).le
+
+lemma group_triples (T : Finset (Finset (Fin 13)))
+    (hsize : ∀ a ∈ T, a.card = 3)
+    (hlin : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1) :
+    ∃ c : Finset (Fin 13) → Fin 13,
+      (∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).Nonempty → c a ≠ c b) ∧
+      (∀ j, (T.filter (fun b => c b = j)).card ≤ 2) ∧
+      (T.card ≤ 24 → ∀ a ∈ T, c a ≠ (12 : Fin 13)) := by
+  classical
+  by_cases he : T = ∅
+  · subst T
+    exact ⟨fun _ => 0, by simp, by simp, by simp⟩
+  have hn : T.Nonempty := Finset.nonempty_iff_ne_empty.mpr he
+  have hmax := triple_count_bound T hsize hlin
+  let k : ℕ := if T.card ≤ 24 then 12 else 13
+  let d := 2*k - T.card
+  have bounds : 12 ≤ k ∧ k ≤ 13 ∧ T.card ≤ 2*k := by
+    by_cases h : T.card ≤ 24 <;> simp [k, h] <;> omega
+  obtain ⟨G, originals, independent, crossing⟩ := exists_padded_graph T d hsize hlin
+  have cardV : Fintype.card (↑T ⊕ Fin d) = 2*k := by
+    rw [Fintype.card_sum, Fintype.card_coe, Fintype.card_fin]
+    dsimp [d]
+    omega
+  have natV : Nat.card (↑T ⊕ Fin d) = 2*k := by rwa [Nat.card_eq_fintype_card]
+  have ev : Even (Nat.card (↑T ⊕ Fin d)) := ⟨k, by omega⟩
+  have small : ∀ u : Set (↑T ⊕ Fin d), u.ncard ≤ 5 →
+      ((⊤ : G.Subgraph).deleteVerts u).coe.Preconnected :=
+    survivors_preconnected G crossing (by omega)
+  have few := components_le_of_independence G independent
+  obtain ⟨M, hM⟩ := perfect_of_component_bounds G ev small few
+  obtain ⟨label, paired, twice⟩ := perfect_pair_labels G k cardV M hM
+  obtain ⟨a₀, ha₀⟩ := hn
+  let lift (a : Finset (Fin 13)) : ↑T := if h : a ∈ T then ⟨a, h⟩ else ⟨a₀, ha₀⟩
+  have lift_val (a : Finset (Fin 13)) (ha : a ∈ T) : (lift a).val = a := by
+    simp [lift, ha]
+  let real (a : Finset (Fin 13)) : ↑T ⊕ Fin d := Sum.inl (lift a)
+  have real_inj : Set.InjOn real (↑T : Set (Finset (Fin 13))) := by
+    intro a ha b hb he
+    have hs : (Sum.inl (lift a) : ↑T ⊕ Fin d) = Sum.inl (lift b) := he
+    have hl : lift a = lift b := Sum.inl.inj hs
+    simpa only [lift_val a ha, lift_val b hb] using congrArg Subtype.val hl
+  let c (a : Finset (Fin 13)) : Fin 13 :=
+    ⟨(label (real a)).val, (label (real a)).isLt.trans_le bounds.2.1⟩
+  refine ⟨c, ?_, ?_, ?_⟩
+  · intro a ha b hb hab hmeet same
+    have different : real a ≠ real b := fun eq => hab (real_inj ha hb eq)
+    have lab : label (real a) = label (real b) := Fin.ext (congrArg Fin.val same)
+    have adj := paired (real a) (real b) different lab
+    have hdis : Disjoint (lift a).val (lift b).val := originals (lift a) (lift b) adj
+    rw [lift_val a ha, lift_val b hb] at hdis
+    exact (Finset.not_disjoint_iff_nonempty_inter.mpr hmeet) hdis
+  · intro j
+    by_cases hj : j.val < k
+    · let idx : Fin k := ⟨j.val, hj⟩
+      refine le_trans ?_ (twice idx)
+      apply Finset.card_le_card_of_injOn real
+      · intro a ha
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        exact Fin.ext (congrArg Fin.val (Finset.mem_filter.mp ha).2)
+      · intro a ha b hb eq
+        exact real_inj (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp hb).1 eq
+    · have emp : T.filter (fun b => c b = j) = ∅ := by
+        apply Finset.eq_empty_iff_forall_notMem.mpr
+        intro a ha
+        have hh : (label (real a)).val = j.val := congrArg Fin.val (Finset.mem_filter.mp ha).2
+        exact hj (hh ▸ (label (real a)).isLt)
+      simp [emp]
+  · intro h a _ he
+    have hk : k = 12 := if_pos h
+    have hh : (label (real a)).val = 12 := congrArg Fin.val he
+    have hlt := (label (real a)).isLt
+    omega
+
+theorem main : H1 → H2 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
+  classical
+  intro residual extendPairs n L hsize hlin hcover hcritical hrange
   by_cases rest : n ≤ 12 ∨ 33 ≤ L.card ∨ (∃ b ∈ L, 6 ≤ b.card) ∨
       2 ≤ (L.filter (fun b => 4 ≤ b.card)).card
   · exact residual n L hsize hlin hcover hcritical hrange rest
@@ -583,11 +1125,11 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
   have hQ : Q.card ≤ 1 := by
     by_contra! h
     exact rest (Or.inr (Or.inr (Or.inr (by change 2 ≤ Q.card; omega))))
-  obtain ⟨hP, hind, hTmin, hTmax, hQmax⟩ :=
+  obtain ⟨hP, hind, _, _, hQmax⟩ :=
     block_geometry L sizes hlin hcover small hQ
   have tmem {b} (hb : b ∈ T) : b ∈ L := (Finset.mem_filter.mp hb).1
-  obtain ⟨c, hct, hcf, hcr⟩ := matchTriples T (fun _ hb => (Finset.mem_filter.mp hb).2)
-    (fun a ha b hb => hlin a (tmem ha) b (tmem hb)) hTmin hTmax
+  obtain ⟨c, hct, hcf, hcr⟩ := group_triples T (fun _ hb => (Finset.mem_filter.mp hb).2)
+    (fun a ha b hb => hlin a (tmem ha) b (tmem hb))
   have parts : O = T ∪ Q := by
     ext b
     simp only [O, T, Q, Finset.mem_union, Finset.mem_filter]
@@ -605,7 +1147,7 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
     have hq' : 4 ≤ b.card := (Finset.mem_filter.mp hq).2
     omega
   obtain ⟨f, hf, hcap⟩ := color_large_parts O T Q parts sep hQ c hct hcf
-    (fun hne => hcr (hQmax hne))
+    (fun hne => hcr ((hQmax hne).trans (by decide : 22 ≤ 24)))
   let F (x : Fin 13) := (O.filter (fun b => x ∈ b)).image f
   have bound (x : Fin 13) :
       (P.filter (fun b => x ∈ b)).card + 2*(F x).card ≤ 12 := by
