@@ -792,21 +792,23 @@ theorem three_primes {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect
       simp only [Finset.mem_insert,Finset.mem_singleton] at hw
       rcases hw with rfl|rfl|rfl|rfl <;> first | exact prime_4365089 | exact prime_14379237889 | exact prime_2478250459649 | exact prime_70657
     have wl : 65537 < w := (by decide : ∀ x ∈ ({4365089,14379237889,2478250459649,70657}:Finset ℕ), 65537<x) w hw
-    have sw := (mem w).2 ⟨wp,by omega,sq⟩
+    have sw := (mem w).2 ⟨wp,ne_of_gt ((by decide : 2 ≤ 65537).trans_lt wl),sq⟩
     have sub : ({65537,w}:Finset ℕ) ⊆ S := by
       simpa only [Finset.insert_subset_iff,Finset.singleton_subset_iff] using And.intro f sw
-    have neq : (65537:ℕ)≠w := by omega
+    have neq : (65537:ℕ)≠w := ne_of_lt wl
     have cnt : ({65537,w}:Finset ℕ).card=2 := Finset.card_pair neq
     have cutoff : (1+5/((94465:ℚ)+1))*(∏ p ∈ ({65537,w}:Finset ℕ),(1+5/(p:ℚ))) ≤ 5001/5000 := by
       simp only [Finset.mem_insert,Finset.mem_singleton] at hw
       rcases hw with rfl|rfl|rfl|rfl <;> decide +kernel
-    obtain ⟨z,_,bound,same⟩ := one_more sub (by omega) thick cutoff
+    obtain ⟨z,_,bound,same⟩ := one_more sub (m:=94465) (by rw [size,cnt]) thick cutoff
     intro hqS
     rw [same] at hqS
     simp only [Finset.mem_insert,Finset.mem_singleton] at hqS
     rcases hqS with eq|eq|eq
-    · omega
-    · omega
+    · subst q
+      exact (not_lt_of_ge bound) hq
+    · subst q
+      exact (by decide : ¬94465 < 65537) hq
     · exact outside (by simpa only [eq] using hw)
   by_cases h7 : e % 256=128
   · left
@@ -814,10 +816,10 @@ theorem three_primes {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect
     have ws := blocked_child hn mem prime_14379237889 (by decide) wd (by decide : Nat.Prime 83) (by decide) (by decide) (ban (by decide) (by decide) (by decide))
     have sub : ({65537,14379237889}:Finset ℕ) ⊆ S := by simpa only [Finset.insert_subset_iff,Finset.singleton_subset_iff] using And.intro f ws
     have count : ({65537,14379237889}:Finset ℕ).card=2 := by decide
-    obtain ⟨z,out,bound,shape⟩ := one_more sub (m:=40421) (by omega) thick (by decide +kernel)
+    obtain ⟨z,out,bound,shape⟩ := one_more sub (m:=40421) (by rw [size,count]) thick (by decide +kernel)
     have zS : z ∈ S := by rw [shape] <;> exact Finset.mem_insert_self ..
     have zbig := low z zS
-    have lower := last_lower (l:=3310) out shape size (by omega) (by decide) budget (by decide +kernel) (by decide +kernel)
+    have lower := last_lower (l:=3310) out shape size ((by decide : 8 ≤ 128).trans zbig) (by decide) budget (by decide +kernel) (by decide +kernel)
     exact ⟨h7,z,lower,bound,shape⟩
   by_cases h9 : e % 1024=512
   · right
@@ -825,16 +827,17 @@ theorem three_primes {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect
     have ws := blocked_child hn mem prime_70657 (by decide) wd (by decide : Nat.Prime 103) (by decide) (by decide) (ban (by decide) (by decide) (by decide))
     have sub : ({65537,70657}:Finset ℕ) ⊆ S := by simpa only [Finset.insert_subset_iff,Finset.singleton_subset_iff] using And.intro f ws
     have count : ({65537,70657}:Finset ℕ).card=2 := by decide
-    obtain ⟨z,out,bound,shape⟩ := one_more sub (m:=94465) (by omega) thick (by decide +kernel)
+    obtain ⟨z,out,bound,shape⟩ := one_more sub (m:=94465) (by rw [size,count]) thick (by decide +kernel)
     have zS : z ∈ S := by rw [shape] <;> exact Finset.mem_insert_self ..
     have zbig := low z zS
-    have lower := last_lower (l:=3472) out shape size (by omega) (by decide) budget (by decide +kernel) (by decide +kernel)
+    have lower := last_lower (l:=3472) out shape size ((by decide : 8 ≤ 128).trans zbig) (by decide) budget (by decide +kernel) (by decide +kernel)
     exact ⟨h9,z,lower,bound,shape⟩
   exfalso
   have h4 : e%32 ≠ 16 := by
     intro h
     have ⟨_,seven,_⟩ := all_five hn mem big budget thick five nineteen sqF small h
-    omega
+    rw [size] at seven
+    exact (by decide : ¬7 ≤ 3) seven
   have sat5 : ¬5 ∣ 65537^e+1 := spent hn mem low prime_65537 fd (by decide : Nat.Prime 19) nineteen
     (by decide) (by decide) (by decide) (by decide : Nat.Prime 5) (by decide) (by decide) (by decide)
   have h0 : e%2 ≠ 1 := by
@@ -1000,6 +1003,6 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1
     · exact (hA n hn ns S mem big budget four three five seven nineteen adm sixteen skip thirtyone small two23 six07 ha thick two cls sqF hlo card no3 no7 wit size leftSide).trans ((le_max_left A B).trans (le_max_left _ _))
     · exact (hB n hn ns S mem big budget four three five seven nineteen adm sixteen skip thirtyone small two23 six07 ha thick two cls sqF hlo card no3 no7 wit size rightSide).trans ((le_max_right A B).trans (le_max_left _ _))
   · have special := all_five hn mem big budget thick five nineteen sqF small
-    exact (hD n hn ns S mem big budget four three five seven nineteen adm sixteen skip thirtyone small two23 six07 ha thick two cls sqF hlo card no3 no7 wit (by omega) special).trans (le_max_right _ _)
+    exact (hD n hn ns S mem big budget four three five seven nineteen adm sixteen skip thirtyone small two23 six07 ha thick two cls sqF hlo card no3 no7 wit (Nat.succ_le_of_lt (lt_of_le_of_ne card (Ne.symm size))) special).trans (le_max_right _ _)
 
 end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R3_H1_R1_H1_R1_H1_R1
