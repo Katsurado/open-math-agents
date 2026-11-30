@@ -2,18 +2,15 @@ import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1
 import Mathlib
 
 /-!
-# Colouring the triples first on thirteen points
+# Colouring triples and pairs on thirteen points
 
-A low-block-count family with pairs, triples and at most one four-point
-block has at most nine pairs. The odd-degree points of the pair graph
-form an independent set of size four or are absent. The file proves
-these counts and the palette bounds from the incidence axioms.
-
-The first input keeps the other orders and block shapes. The second
-groups disjoint triples (a matching problem). The third colours the
-remaining edges from lists with the checked degree and overlap bounds.
-The matching and list arguments for this range are in desk notes
-755970, 755986 and 758316. The other orders and shapes remain open.
+For at most 32 blocks and at most one block of size four or five, count
+the covered pairs and the blocks through each point. A four-point block
+gives four independent odd-degree points in the pair graph. A five-point
+block gives an even graph with at most eleven edges. The two graph
+inputs group disjoint triples and assign allowed colours to the edges.
+Written arguments appear in desk notes 755970, 755986, 758316, 761922,
+763616 and 763661. Remaining orders and block shapes are kept in H1.
 
 Credit: @Katsurado
 -/
@@ -33,15 +30,15 @@ def H1 : Prop := ∀ (n : ℕ) (L : Finset (Finset (Fin n))),
     (n ≤ 12 ∨ (n = 13 ∧ (L.card ≤ 32 ∨ 55 ≤ L.card ∨
       ((L.filter fun b => 3 ≤ b.card).biUnion id).card ≤ 11 ∨
       (∃ b ∈ L, 7 ≤ b.card) ∨ 20 ≤ (L.filter fun b => 3 ≤ b.card).card))) →
-    (n ≤ 12 ∨ 33 ≤ L.card ∨ (∃ b ∈ L, 5 ≤ b.card) ∨
-      2 ≤ (L.filter (fun b => b.card = 4)).card) →
+    (n ≤ 12 ∨ 33 ≤ L.card ∨ (∃ b ∈ L, 6 ≤ b.card) ∨
+      2 ≤ (L.filter (fun b => 4 ≤ b.card)).card) →
     ∃ c : L → Fin n, ∀ A B : L, A ≠ B → (A.val ∩ B.val).Nonempty → c A ≠ c B
 
 /-- A matching of disjoint triples, assigning a separate colour to each unmatched triple. -/
 def H2 : Prop := ∀ T : Finset (Finset (Fin 13)),
     (∀ b ∈ T, b.card = 3) →
     (∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).card ≤ 1) →
-    21 ≤ T.card → T.card ≤ 26 →
+    19 ≤ T.card → T.card ≤ 26 →
     ∃ c : Finset (Fin 13) → Fin 13,
       (∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).Nonempty → c a ≠ c b) ∧
       (∀ k, (T.filter (fun b => c b = k)).card ≤ 2) ∧
@@ -50,7 +47,7 @@ def H2 : Prop := ∀ T : Finset (Finset (Fin 13)),
 /-- Edge-list extension for small graphs with zero or four independent odd-degree points. -/
 def H3 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13)),
     let V := (Finset.univ : Finset (Fin 13)).filter (fun x => Odd ((P.filter (fun b => x ∈ b)).card))
-    (∀ e ∈ P, e.card = 2) → P.card ≤ 9 → (V.card = 0 ∨ V.card = 4) →
+    (∀ e ∈ P, e.card = 2) → (P.card ≤ 9 ∧ (V.card = 0 ∨ V.card = 4) ∨ P.card ≤ 11 ∧ V.card = 0) →
     (∀ e ∈ P, (e ∩ V).card ≤ 1) →
     (∀ x, (P.filter (fun b => x ∈ b)).card + 2 * (F x).card ≤ 12) →
     (∀ k l : Fin 13, k ≠ l →
@@ -59,13 +56,10 @@ def H3 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 
       (∀ e ∈ P, ∀ x ∈ e, g e ∉ F x) ∧
       ∀ a ∈ P, ∀ b ∈ P, a ≠ b → (a ∩ b).Nonempty → g a ≠ g b
 
-lemma pair_total (L : Finset (Finset (Fin 13)))
-    (sizes : ∀ a ∈ L, 2 ≤ a.card ∧ a.card ≤ 4)
+lemma pair_weight_sum (L : Finset (Finset (Fin 13)))
     (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b) :
-    (L.filter (fun b => b.card = 2)).card +
-      3 * (L.filter (fun b => b.card = 3)).card +
-      6 * (L.filter (fun b => b.card = 4)).card = 78 := by
+    (∑ b ∈ L, b.card.choose 2) = 78 := by
   classical
   have hdisj : (L : Set (Finset (Fin 13))).PairwiseDisjoint
       (fun b => b.powersetCard 2) := by
@@ -92,6 +86,20 @@ lemma pair_total (L : Finset (Finset (Fin 13)))
       refine Finset.mem_biUnion.mpr ⟨b, hb, Finset.mem_powersetCard.mpr ⟨?_, hcard⟩⟩
       rw [heq]
       exact Finset.insert_subset hx (Finset.singleton_subset_iff.mpr hy)
+  calc
+    _ = (L.biUnion (fun b => b.powersetCard 2)).card := by
+      simp only [Finset.card_biUnion hdisj, Finset.card_powersetCard]
+    _ = ((Finset.univ : Finset (Fin 13)).powersetCard 2).card := congrArg Finset.card hunion
+    _ = 78 := by rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin] <;> decide
+
+lemma pair_total (L : Finset (Finset (Fin 13)))
+    (sizes : ∀ a ∈ L, 2 ≤ a.card ∧ a.card ≤ 4)
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b) :
+    (L.filter (fun b => b.card = 2)).card +
+      3 * (L.filter (fun b => b.card = 3)).card +
+      6 * (L.filter (fun b => b.card = 4)).card = 78 := by
+  classical
   let weight (k : ℕ) (b : Finset (Fin 13)) : ℕ := if b.card = k then 1 else 0
   have hcount (k : ℕ) : (∑ b ∈ L, weight k b) = (L.filter (fun b => b.card = k)).card := by
     simp [weight, Finset.sum_boole]
@@ -103,19 +111,32 @@ lemma pair_total (L : Finset (Finset (Fin 13)))
       obtain ⟨hlo, hhi⟩ := sizes b hb
       have cases' : b.card = 2 ∨ b.card = 3 ∨ b.card = 4 := by omega
       rcases cases' with h | h | h <;> simp [weight, h] <;> decide
-    _ = (L.biUnion (fun b => b.powersetCard 2)).card := by
-      simp only [Finset.card_biUnion hdisj, Finset.card_powersetCard]
-    _ = ((Finset.univ : Finset (Fin 13)).powersetCard 2).card := congrArg Finset.card hunion
-    _ = 78 := by rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin] <;> decide
+    _ = 78 := pair_weight_sum L lin cover
 
-lemma point_tally (L : Finset (Finset (Fin 13)))
-    (sizes : ∀ a ∈ L, 2 ≤ a.card ∧ a.card ≤ 4)
+lemma pair_total_five (L : Finset (Finset (Fin 13)))
+    (sizes : ∀ a ∈ L, a.card = 2 ∨ a.card = 3 ∨ a.card = 5)
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b) :
+    (L.filter (fun b => b.card = 2)).card +
+      3 * (L.filter (fun b => b.card = 3)).card +
+      10 * (L.filter (fun b => b.card = 5)).card = 78 := by
+  classical
+  let weight (k : ℕ) (b : Finset (Fin 13)) : ℕ := if b.card = k then 1 else 0
+  have hcount (k : ℕ) : (∑ b ∈ L, weight k b) = (L.filter (fun b => b.card = k)).card := by
+    simp [weight, Finset.sum_boole]
+  calc
+    _ = ∑ b ∈ L, (weight 2 b + 3 * weight 3 b + 10 * weight 5 b) := by
+      simp only [Finset.sum_add_distrib, ← Finset.mul_sum, hcount]
+    _ = ∑ b ∈ L, b.card.choose 2 := by
+      refine Finset.sum_congr rfl fun b hb => ?_
+      rcases sizes b hb with h | h | h <;> simp [weight, h] <;> decide
+    _ = 78 := pair_weight_sum L lin cover
+
+lemma point_weight_sum (L : Finset (Finset (Fin 13)))
     (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b)
     (x : Fin 13) :
-    ((L.filter (fun b => b.card = 2)).filter (fun b => x ∈ b)).card +
-      2 * ((L.filter (fun b => b.card = 3)).filter (fun b => x ∈ b)).card +
-      3 * ((L.filter (fun b => b.card = 4)).filter (fun b => x ∈ b)).card = 12 := by
+    (∑ b ∈ L.filter (fun a => x ∈ a), (b.erase x).card) = 12 := by
   classical
   let S := L.filter (fun b => x ∈ b)
   have hdisj : (S : Set (Finset (Fin 13))).PairwiseDisjoint (fun b => b.erase x) := by
@@ -138,6 +159,20 @@ lemma point_tally (L : Finset (Finset (Fin 13)))
       obtain ⟨b, hb, hxb, hyb⟩ := cover x y hyx.symm
       exact Finset.mem_biUnion.mpr ⟨b, Finset.mem_filter.mpr ⟨hb, hxb⟩,
         Finset.mem_erase.mpr ⟨hyx, hyb⟩⟩
+  calc
+    _ = (S.biUnion (fun b => b.erase x)).card := (Finset.card_biUnion hdisj).symm
+    _ = 12 := by rw [hunion]; simp
+
+lemma point_tally (L : Finset (Finset (Fin 13)))
+    (sizes : ∀ a ∈ L, 2 ≤ a.card ∧ a.card ≤ 4)
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b)
+    (x : Fin 13) :
+    ((L.filter (fun b => b.card = 2)).filter (fun b => x ∈ b)).card +
+      2 * ((L.filter (fun b => b.card = 3)).filter (fun b => x ∈ b)).card +
+      3 * ((L.filter (fun b => b.card = 4)).filter (fun b => x ∈ b)).card = 12 := by
+  classical
+  let S := L.filter (fun b => x ∈ b)
   let f (n : ℕ) (b : Finset (Fin 13)) := if b.card = n then (1 : ℕ) else 0
   have hcount (n : ℕ) :
       ((L.filter (fun b => b.card = n)).filter (fun b => x ∈ b)).card =
@@ -160,8 +195,67 @@ lemma point_tally (L : Finset (Finset (Fin 13)))
       have hcases : b.card = 2 ∨ b.card = 3 ∨ b.card = 4 := by omega
       rw [Finset.card_erase_of_mem hxb]
       rcases hcases with h | h | h <;> simp [f, h]
-    _ = (S.biUnion (fun b => b.erase x)).card := (Finset.card_biUnion hdisj).symm
-    _ = 12 := by rw [hunion]; simp
+    _ = 12 := point_weight_sum L lin cover x
+
+lemma point_tally_five (L : Finset (Finset (Fin 13)))
+    (sizes : ∀ a ∈ L, a.card = 2 ∨ a.card = 3 ∨ a.card = 5)
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b)
+    (x : Fin 13) :
+    ((L.filter (fun b => b.card = 2)).filter (fun b => x ∈ b)).card +
+      2 * ((L.filter (fun b => b.card = 3)).filter (fun b => x ∈ b)).card +
+      4 * ((L.filter (fun b => b.card = 5)).filter (fun b => x ∈ b)).card = 12 := by
+  classical
+  let S := L.filter (fun b => x ∈ b)
+  let f (n : ℕ) (b : Finset (Fin 13)) := if b.card = n then (1 : ℕ) else 0
+  have hcount (n : ℕ) :
+      ((L.filter (fun b => b.card = n)).filter (fun b => x ∈ b)).card =
+        ∑ b ∈ S, f n b := by
+    have hswap : (L.filter (fun b => b.card = n)).filter (fun b => x ∈ b) =
+        S.filter (fun b => b.card = n) := by
+      ext b
+      simp [S, and_assoc, and_left_comm, and_comm]
+    rw [hswap]
+    exact Finset.card_filter _ _
+  rw [hcount 2, hcount 3, hcount 5]
+  calc
+    _ = ∑ b ∈ S, (f 2 b + 2 * f 3 b + 4 * f 5 b) := by
+      simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+    _ = ∑ b ∈ S, (b.erase x).card := by
+      apply Finset.sum_congr rfl
+      intro b hb
+      obtain ⟨hbL, hxb⟩ := Finset.mem_filter.mp hb
+      rw [Finset.card_erase_of_mem hxb]
+      rcases sizes b hbL with h | h | h <;> simp [f, h]
+    _ = 12 := point_weight_sum L lin cover x
+
+lemma point_budget (L : Finset (Finset (Fin 13)))
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b)
+    (x : Fin 13) :
+    ((L.filter (fun b => b.card = 2)).filter (fun b => x ∈ b)).card +
+      2 * ((L.filter (fun b => 3 ≤ b.card)).filter (fun b => x ∈ b)).card ≤ 12 := by
+  classical
+  let S := L.filter (fun b => x ∈ b)
+  have count (p : Finset (Fin 13) → Prop) [DecidablePred p] :
+      ((L.filter p).filter (fun b => x ∈ b)).card = ∑ b ∈ S, (if p b then 1 else 0 : ℕ) := by
+    have swap : (L.filter p).filter (fun b => x ∈ b) = S.filter p := by
+      ext b
+      simp [S, and_assoc, and_left_comm, and_comm]
+    rw [swap]
+    exact Finset.card_filter _ _
+  rw [count (fun b => b.card = 2), count (fun b => 3 ≤ b.card)]
+  calc
+    _ = ∑ b ∈ S, ((if b.card = 2 then 1 else 0) + 2 * (if 3 ≤ b.card then 1 else 0) : ℕ) := by
+      simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+    _ ≤ ∑ b ∈ S, (b.erase x).card := by
+      apply Finset.sum_le_sum
+      intro b hb
+      rw [Finset.card_erase_of_mem (Finset.mem_filter.mp hb).2]
+      by_cases he : b.card = 2
+      · simp [he]
+      · by_cases ht : 3 ≤ b.card <;> simp [he, ht] <;> omega
+    _ = 12 := point_weight_sum L lin cover x
 
 lemma small_geometry : ∀ L : Finset (Finset (Fin 13)),
     (∀ a ∈ L, 2 ≤ a.card ∧ a.card ≤ 4) →
@@ -265,6 +359,112 @@ lemma small_geometry : ∀ L : Finset (Finset (Fin 13)),
     rw [hV]
     exact ⟨hp, Or.inl (by simp), by simp, htlo, hthi, fun h => (hn h).elim⟩
 
+lemma five_geometry (L : Finset (Finset (Fin 13)))
+    (sizes : ∀ a ∈ L, a.card = 2 ∨ a.card = 3 ∨ a.card = 5)
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b)
+    (small : L.card ≤ 32) (one : (L.filter (fun b => b.card = 5)).card = 1) :
+    let P := L.filter (fun b => b.card = 2)
+    let T := L.filter (fun b => b.card = 3)
+    let V := (Finset.univ : Finset (Fin 13)).filter (fun x => Odd ((P.filter (fun b => x ∈ b)).card))
+    P.card ≤ 11 ∧ V.card = 0 ∧ 19 ≤ T.card ∧ T.card ≤ 22 := by
+  classical
+  let P := L.filter (fun b => b.card = 2)
+  let T := L.filter (fun b => b.card = 3)
+  let Q := L.filter (fun b => b.card = 5)
+  let V := (Finset.univ : Finset (Fin 13)).filter (fun x => Odd ((P.filter (fun b => x ∈ b)).card))
+  change P.card ≤ 11 ∧ V.card = 0 ∧ 19 ≤ T.card ∧ T.card ≤ 22
+  change Q.card = 1 at one
+  have total : P.card + 3 * T.card + 10 * Q.card = 78 := pair_total_five L sizes lin cover
+  have count : P.card + T.card + Q.card = L.card := by
+    calc
+      _ = ∑ b ∈ L, ((if b.card = 2 then 1 else 0) + (if b.card = 3 then 1 else 0) +
+          (if b.card = 5 then 1 else 0) : ℕ) := by
+        simp [P, T, Q, Finset.sum_add_distrib, Finset.sum_boole]
+      _ = ∑ _b ∈ L, (1 : ℕ) := by
+        refine Finset.sum_congr rfl fun b hb => ?_
+        rcases sizes b hb with h | h | h <;> simp [h]
+      _ = L.card := by simp
+  have hV : V = ∅ := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨k, hk⟩ := (Finset.mem_filter.mp hx).2
+      have hd : (P.filter (fun e => x ∈ e)).card +
+          2 * (T.filter (fun e => x ∈ e)).card + 4 * (Q.filter (fun e => x ∈ e)).card = 12 :=
+        point_tally_five L sizes lin cover x
+      exact False.elim (by omega)
+    · simp
+  have ht : 19 ≤ T.card := by omega
+  exact ⟨by omega, by simp [hV], ht, by omega⟩
+
+lemma block_geometry (L : Finset (Finset (Fin 13)))
+    (sizes : ∀ b ∈ L, 2 ≤ b.card ∧ b.card ≤ 5)
+    (lin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (cover : ∀ x y : Fin 13, x ≠ y → ∃ b ∈ L, x ∈ b ∧ y ∈ b)
+    (small : L.card ≤ 32) (one : (L.filter (fun b => 4 ≤ b.card)).card ≤ 1) :
+    let P := L.filter (fun b => b.card = 2)
+    let T := L.filter (fun b => b.card = 3)
+    let Q := L.filter (fun b => 4 ≤ b.card)
+    let V := (Finset.univ : Finset (Fin 13)).filter (fun x => Odd ((P.filter (fun b => x ∈ b)).card))
+    ((P.card ≤ 9 ∧ (V.card = 0 ∨ V.card = 4)) ∨ (P.card ≤ 11 ∧ V.card = 0)) ∧
+      (∀ e ∈ P, (e ∩ V).card ≤ 1) ∧ 19 ≤ T.card ∧ T.card ≤ 26 ∧
+      (Q.Nonempty → T.card ≤ 22) := by
+  classical
+  let P := L.filter (fun b => b.card = 2)
+  let T := L.filter (fun b => b.card = 3)
+  let Q := L.filter (fun b => 4 ≤ b.card)
+  let V := (Finset.univ : Finset (Fin 13)).filter (fun x => Odd ((P.filter (fun b => x ∈ b)).card))
+  change ((P.card ≤ 9 ∧ (V.card = 0 ∨ V.card = 4)) ∨ (P.card ≤ 11 ∧ V.card = 0)) ∧
+    (∀ e ∈ P, (e ∩ V).card ≤ 1) ∧ 19 ≤ T.card ∧ T.card ≤ 26 ∧ (Q.Nonempty → T.card ≤ 22)
+  change Q.card ≤ 1 at one
+  by_cases hex : ∃ b ∈ L, b.card = 5
+  · obtain ⟨b, hb, hfive⟩ := hex
+    have hbQ : b ∈ Q := Finset.mem_filter.mpr ⟨hb, by omega⟩
+    have sizes5 (a : Finset (Fin 13)) (ha : a ∈ L) :
+        a.card = 2 ∨ a.card = 3 ∨ a.card = 5 := by
+      by_cases hlarge : 4 ≤ a.card
+      · have haQ : a ∈ Q := Finset.mem_filter.mpr ⟨ha, hlarge⟩
+        have heq := Finset.card_le_one.mp one a haQ b hbQ
+        exact Or.inr (Or.inr (by rw [heq, hfive]))
+      · have hlo := (sizes a ha).1
+        omega
+    have hsingle : L.filter (fun a => a.card = 5) = {b} := by
+      ext a
+      rw [Finset.mem_singleton]
+      constructor
+      · intro ha
+        obtain ⟨haL, ha5⟩ := Finset.mem_filter.mp ha
+        have haQ : a ∈ Q := Finset.mem_filter.mpr ⟨haL, by omega⟩
+        exact Finset.card_le_one.mp one a haQ b hbQ
+      · rintro rfl
+        exact Finset.mem_filter.mpr ⟨hb, hfive⟩
+    have one5 : (L.filter (fun a => a.card = 5)).card = 1 := by simp [hsingle]
+    obtain ⟨hp, hv, htlo, hthi⟩ := five_geometry L sizes5 lin cover small one5
+    change P.card ≤ 11 at hp
+    change V.card = 0 at hv
+    change 19 ≤ T.card at htlo
+    change T.card ≤ 22 at hthi
+    have hVempty : V = ∅ := Finset.card_eq_zero.mp hv
+    exact ⟨Or.inr ⟨hp, hv⟩, by simp [hVempty], htlo, by omega, fun _ => hthi⟩
+  · have sizes4 (a : Finset (Fin 13)) (ha : a ∈ L) : 2 ≤ a.card ∧ a.card ≤ 4 := by
+      obtain ⟨hlo, hhi⟩ := sizes a ha
+      have hne : a.card ≠ 5 := fun h => hex ⟨a, ha, h⟩
+      exact ⟨hlo, by omega⟩
+    have hQ : Q = L.filter (fun a => a.card = 4) := by
+      ext a
+      simp only [Q, Finset.mem_filter]
+      constructor
+      · rintro ⟨ha, hlarge⟩
+        have hle := (sizes4 a ha).2
+        exact ⟨ha, by omega⟩
+      · rintro ⟨ha, hfour⟩
+        exact ⟨ha, by omega⟩
+    have one4 : (L.filter (fun a => a.card = 4)).card ≤ 1 := hQ ▸ one
+    obtain ⟨hp, hv, hmeet, htlo, hthi, hbound⟩ := small_geometry L sizes4 lin cover small one4
+    change 21 ≤ T.card at htlo
+    exact ⟨Or.inl ⟨hp, hv⟩, hmeet, by omega, hthi, fun h => hbound (hQ ▸ h)⟩
+
 lemma color_large_parts (O T Q : Finset (Finset (Fin 13))) (hU : O = T ∪ Q)
     (hdis : Disjoint T Q) (hq : Q.card ≤ 1) (c : Finset (Fin 13) → Fin 13)
     (hproper : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (a ∩ b).Nonempty → c a ≠ c b)
@@ -360,8 +560,8 @@ lemma overlap_budget (O : Finset (Finset (Fin 13))) (c : Finset (Fin 13) → Fin
 theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
   classical
   intro residual matchTriples extendPairs n L hsize hlin hcover hcritical hrange
-  by_cases rest : n ≤ 12 ∨ 33 ≤ L.card ∨ (∃ b ∈ L, 5 ≤ b.card) ∨
-      2 ≤ (L.filter (fun b => b.card = 4)).card
+  by_cases rest : n ≤ 12 ∨ 33 ≤ L.card ∨ (∃ b ∈ L, 6 ≤ b.card) ∨
+      2 ≤ (L.filter (fun b => 4 ≤ b.card)).card
   · exact residual n L hsize hlin hcover hcritical hrange rest
   have hn : n = 13 := by
     rcases hrange with small | ⟨hn, _⟩
@@ -371,20 +571,20 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
   have small : L.card ≤ 32 := by
     by_contra! h
     exact rest (Or.inr (Or.inl (by omega)))
-  have sizes : ∀ b ∈ L, 2 ≤ b.card ∧ b.card ≤ 4 := by
+  have sizes : ∀ b ∈ L, 2 ≤ b.card ∧ b.card ≤ 5 := by
     intro b hb
     refine ⟨hsize b hb, ?_⟩
     by_contra! h
     exact rest (Or.inr (Or.inr (Or.inl ⟨b, hb, by omega⟩)))
   let P := L.filter (fun b => b.card = 2)
   let T := L.filter (fun b => b.card = 3)
-  let Q := L.filter (fun b => b.card = 4)
+  let Q := L.filter (fun b => 4 ≤ b.card)
   let O := L.filter (fun b => 3 ≤ b.card)
   have hQ : Q.card ≤ 1 := by
     by_contra! h
     exact rest (Or.inr (Or.inr (Or.inr (by change 2 ≤ Q.card; omega))))
-  obtain ⟨hP, hodds, hind, hTmin, hTmax, hQmax⟩ :=
-    small_geometry L sizes hlin hcover small hQ
+  obtain ⟨hP, hind, hTmin, hTmax, hQmax⟩ :=
+    block_geometry L sizes hlin hcover small hQ
   have tmem {b} (hb : b ∈ T) : b ∈ L := (Finset.mem_filter.mp hb).1
   obtain ⟨c, hct, hcf, hcr⟩ := matchTriples T (fun _ hb => (Finset.mem_filter.mp hb).2)
     (fun a ha b hb => hlin a (tmem ha) b (tmem hb)) hTmin hTmax
@@ -394,7 +594,7 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
     constructor
     · rintro ⟨hb, hlarge⟩
       have bound := (sizes b hb).2
-      rcases (show b.card = 3 ∨ b.card = 4 by omega) with he | he
+      rcases (show b.card = 3 ∨ 4 ≤ b.card by omega) with he | he
       · exact Or.inl ⟨hb,he⟩
       · exact Or.inr ⟨hb,he⟩
     · rintro (⟨hb,he⟩ | ⟨hb,he⟩) <;> exact ⟨hb, by omega⟩
@@ -402,7 +602,7 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
     apply Finset.disjoint_left.mpr
     intro b ht hq
     have ht' : b.card = 3 := (Finset.mem_filter.mp ht).2
-    have hq' : b.card = 4 := (Finset.mem_filter.mp hq).2
+    have hq' : 4 ≤ b.card := (Finset.mem_filter.mp hq).2
     omega
   obtain ⟨f, hf, hcap⟩ := color_large_parts O T Q parts sep hQ c hct hcf
     (fun hne => hcr (hQmax hne))
@@ -410,17 +610,13 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1.H1 := by
   have bound (x : Fin 13) :
       (P.filter (fun b => x ∈ b)).card + 2*(F x).card ≤ 12 := by
     have hc : (F x).card ≤ (O.filter (fun b => x ∈ b)).card := Finset.card_image_le
-    have hO : (O.filter (fun b => x ∈ b)).card ≤
-        (T.filter (fun b => x ∈ b)).card + (Q.filter (fun b => x ∈ b)).card := by
-      rw [parts, Finset.filter_union]
-      exact Finset.card_union_le _ _
-    have hd : (P.filter (fun b => x ∈ b)).card + 2*(T.filter (fun b => x ∈ b)).card +
-        3*(Q.filter (fun b => x ∈ b)).card = 12 := point_tally L sizes hlin hcover x
+    have hd : (P.filter (fun b => x ∈ b)).card + 2 * (O.filter (fun b => x ∈ b)).card ≤ 12 :=
+      point_budget L hlin hcover x
     omega
   have hol {b} (hb : b ∈ O) : b ∈ L := (Finset.mem_filter.mp hb).1
   have overlap := overlap_budget O f (fun a ha b hb => hlin a (hol ha) b (hol hb)) hcap
   obtain ⟨g, avoid, hg⟩ := extendPairs P F (fun _ hb => (Finset.mem_filter.mp hb).2)
-    hP hodds hind bound overlap
+    hP hind bound overlap
   have old {b} (hb : b ∈ L) (h : b.card ≠ 2) : b ∈ O := by
     have lower := hsize b hb
     exact Finset.mem_filter.mpr ⟨hb, by omega⟩
