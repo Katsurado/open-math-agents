@@ -638,8 +638,10 @@ private theorem one_more {S B : Finset ℕ} {m : ℕ} (hb : B ⊆ S) (size : S.c
     rw [div_le_div_iff₀ (pos.trans_le hp) pos]
     linarith
   rw [same,Finset.prod_insert out] at thick
-  exact (not_lt_of_ge ((mul_le_mul_of_nonneg_right (add_le_add_left inv 1)
-    (Finset.prod_nonneg (fun p _ => by positivity))).trans num)) thick
+  have nonneg : (0:ℚ) ≤ ∏ p ∈ B, (1+5/(p:ℚ)) :=
+    Finset.prod_nonneg fun p _ => add_nonneg zero_le_one
+      (div_nonneg (by norm_num) (Nat.cast_nonneg p))
+  exact (not_lt_of_ge ((mul_le_mul_of_nonneg_right (add_le_add_left inv 1) nonneg).trans num)) thick
 
 private theorem small_square_free {n : ℕ} {S : Finset ℕ}
     (mem : ∀ p, p ∈ S ↔ p.Prime ∧ p≠2 ∧ p^2 ∣ n) (big : ∀ p ∈ S,128 ≤ p)
@@ -668,6 +670,7 @@ private theorem blocked_child {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnita
   by_contra no
   exact ban (child hn mem pp p2 pd no rp r2 rd)
 
+set_option maxHeartbeats 1000000 in
 theorem all_five {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (mem : ∀ p, p ∈ S ↔ p.Prime ∧ p≠2 ∧ p^2 ∣ n)
     (big : ∀ p ∈ S, 128 ≤ p ∧ S.card+3 ≤ p)
@@ -715,7 +718,9 @@ theorem all_five {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
       have cc := Finset.card_le_card sub
       have six : ({4339,65537,4365089,38899171806337,731762088686190817,7941317009635833532183463618657}:Finset ℕ).card=6 := by decide
       have size := kernel_size rep (fun p h => (big p h).2) budget
-      omega
+      rw [six] at cc
+      have lower := Nat.add_le_add_right (Nat.mul_le_mul_left 2101 cc) 6299
+      exact (not_le_of_gt (by decide : 4*4339 < 2101*6+6299)) (lower.trans size)
     · have one := simple hn prime_4339 hd (fun h => rep ((mem _).2 ⟨prime_4339,by decide,h⟩))
       have nope := spent hn mem low prime_4339 hd (by decide : Nat.Prime 19) nineteen
         (by decide) (by decide) (by decide) (by decide : Nat.Prime 5) (by decide) (by decide) (by decide)
@@ -729,12 +734,12 @@ theorem all_five {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have cs : ({65537,4365089,58689313,38899171806337,731762088686190817,7941317009635833532183463618657}:Finset ℕ).card=6 := by decide
   have seven : 7 ≤ S.card := by
     by_contra! smallCard
-    have same := Finset.eq_of_subset_of_card_le sub (by omega)
+    have same := Finset.eq_of_subset_of_card_le sub (by rw [cs]; exact Nat.le_of_lt_succ smallCard)
     rw [← same] at thick
     exact (not_lt_of_ge (by decide +kernel : (∏ p ∈ ({65537,4365089,58689313,38899171806337,731762088686190817,7941317009635833532183463618657}:Finset ℕ), (1+5/(p:ℚ))) ≤ 5001/5000)) thick
   refine ⟨sub,seven,?_⟩
   intro h
-  exact one_more sub (by omega) thick (by decide +kernel)
+  exact one_more sub (by rw [h,cs]) thick (by decide +kernel)
 
 private theorem lift_twice {e k : ℕ} (hk : 0 < k) (hd : k ∣ e) (hm : e%(2*k) ≠ k) :
     2*k ∣ e := by
